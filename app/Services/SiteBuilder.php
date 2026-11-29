@@ -221,6 +221,8 @@ class SiteBuilder
         // the look is new, but the order the owner dragged things into stays
         if (!empty($old['order'])) $c['design']['order'] = $old['order'];
         foreach (['photo_order', 'hero_order', 'contact_order', 'team_order', 'offsets'] as $k) {
+            // a fresh design brings a new photo order (most relevant photos first), so it replaces the old one
+            if ($k === 'photo_order' && !empty($c['design']['photo_order'])) continue;
             if (!empty($old[$k])) $c['design'][$k] = $old[$k];
         }
         $site->update(['content' => $c]);
