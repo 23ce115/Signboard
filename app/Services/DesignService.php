@@ -51,13 +51,15 @@ class DesignService
             . "Return JSON exactly like: {\"mood\":\"3 words\",\"palette\":{\"paper\":\"#hex page background\",\"card\":\"#hex\","
             . "\"ink\":\"#hex text\",\"brand\":\"#hex main colour\",\"accent\":\"#hex button colour\"},"
             . "\"fonts\":{\"heading\":\"\",\"body\":\"\"},\"hero\":\"\",\"gallery\":\"\",\"radius\":\"\","
-            . "\"cover\":0,\"about\":0}\n"
+            . "\"cover\":0,\"about\":0,\"rank\":[]}\n"
             . "Rules: heading font one of [" . implode(', ', self::HEADING_FONTS) . "]; body font one of ["
             . implode(', ', self::BODY_FONTS) . "]; hero one of [" . implode(', ', self::HEROES) . "] (overlay = photo behind text, "
             . "center = centred text, split = text beside photo); gallery one of [" . implode(', ', self::GALLERIES) . "]; "
             . "radius one of [sharp, soft, round]. paper must be light or very dark with ink the opposite; keep text readable. "
-            . "cover = number of the best wide, bright Photo for the top of the site, about = number of a different photo "
-            . "that suits the About section (0 for none). A garage or gym suits bold fonts and dark colours; a café or bakery warm "
+            . "cover = number of the best wide, bright Photo for the top of the site that clearly shows what the business sells or does, "
+            . "never a generic scenery photo; about = number of a different photo "
+            . "that suits the About section (0 for none). rank = ALL photo numbers ordered by how well they show what this business sells or does, "
+            . "most relevant first; photos unrelated to the business (random landscapes, roads, scenery) go last. A garage or gym suits bold fonts and dark colours; a café or bakery warm "
             . "and soft; a salon or boutique elegant. Available: " . json_encode($has);
 
         try {
@@ -100,6 +102,10 @@ class DesignService
         $ord = array_values(array_unique(array_filter((array) ($raw['order'] ?? []), fn ($x) => in_array($x, $allowed, true))));
         foreach ($allowed as $a) if (!in_array($a, $ord, true)) $ord[] = $a;
         $photoOrder = array_values(array_unique(array_filter(array_map('intval', (array) ($raw['photo_order'] ?? [])))));
+        // the AI's relevance ranking is used only until the owner drags photos into their own order
+        if (!$photoOrder && !empty($raw['rank'])) {
+            $photoOrder = array_values(array_unique(array_filter(array_map($num, (array) $raw['rank']))));
+        }
 
         // free positions (px) for hero parts, contact fields and team photos; only used on wide screens
         $offsets = [];
