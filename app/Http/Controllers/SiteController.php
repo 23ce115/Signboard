@@ -155,6 +155,7 @@ class SiteController extends Controller
             if ($menuErrors) $warn .= ' Menu photo could not be read (' . implode('; ', $menuErrors) . ').';
             elseif ($site->photos('menu')->count() && !SiteBuilder::cleanCategories($ex['categories'] ?? []))
                 $warn .= ' The menu photo was read but no items or prices could be found in it. Try a clearer, closer photo.';
+            $warn .= $b->nameWarning($site, $ex);
             $site->update(['inputs' => $in]);
             $b->detectConflicts($site, $ex);
 
