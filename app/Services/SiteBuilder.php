@@ -7,14 +7,34 @@ class SiteBuilder
 {
     public function __construct(private GeminiService $ai, private DesignService $designer) {}
 
+    /** Capitalise the first letter of an item name (cement -> Cement). */
+    private static function tidyName(string $n): string
+    {
+        return $n === '' ? $n : mb_strtoupper(mb_substr($n, 0, 1)) . mb_substr($n, 1);
+    }
+
+    /** If the sources call the business something different from the name the owner typed, say so. */
+    public function nameWarning(Site $site, array $ex): string
+    {
+        $norm = fn ($s) => preg_replace('/[^a-z0-9]+/', '', mb_strtolower((string) $s));
+        $mine = $norm($site->business_name);
+        $other = collect($ex['names_used'] ?? [])->pluck('value')->filter()
+            ->filter(fn ($v) => $norm($v) !== '' && $norm($v) !== $mine
+                && !str_contains($norm($v), $mine) && !str_contains($mine, $norm($v)))
+            ->unique()->values();
+        if ($other->isEmpty()) return '';
+        return ' Warning: your notes or sources also call the business "' . $other->implode('", "')
+            . '", but the site uses "' . $site->business_name . '". Check which name is right.';
+    }
+
     /** Tidy a list of menu categories: drop empty items and empty categories, trim text. */
     public static function cleanCategories(array $cats): array
     {
         return collect($cats)->filter(fn ($x) => is_array($x))->map(function ($cat) {
             $items = collect($cat['items'] ?? [])->filter(fn ($x) => is_array($x))->map(fn ($i) => [
-                'name' => trim((string) ($i['name'] ?? '')),
+                'name' => self::tidyName(trim((string) ($i['name'] ?? ''))),
                 'description' => trim((string) ($i['description'] ?? '')),
-                'price' => trim((string) ($i['price'] ?? '')),
+                'price' => preg_replace('/\\b(KG|Kg)\\b/', 'kg', trim((string) ($i['price'] ?? ''))),
                 'ox' => max(-1200, min(1200, (int) ($i['ox'] ?? 0))), 'oy' => max(-1200, min(1200, (int) ($i['oy'] ?? 0))),
             ])->filter(fn ($i) => $i['name'] !== '')->values()->all();
             return ['name' => trim((string) ($cat['name'] ?? '')), 'items' => $items,
@@ -90,9 +110,10 @@ class SiteBuilder
             . ($chosen ? "The correct business is: {$chosen}. Ignore the others.\n" : '')
             . "Return JSON exactly like:\n"
             . '{"candidates":[{"label":"","address":"","source":""}],'
+            . '"names_used":[{"value":"","source":""}],'
             . '"facts":{"phone":[{"value":"","source":""}],"email":[],"address":[],"hours":[]},'
             . '"categories":[{"name":"","items":[{"name":"","price":"","description":""}]}],"about":""}' . "\n"
-            . "Rules: candidates = distinct businesses matching the name (one entry if clearly one). "
+            . "Rules: names_used = every different name the sources use for this business itself (not people). candidates = distinct businesses matching the name (one entry if clearly one). "
             . "List EVERY distinct value found for each fact with its source label. "
             . "categories = the menu, products or services, grouped the way the sources group them "
             . "(for example Hot drinks, Cold drinks, Snacks). Use an empty category name if the sources do not group them. "
@@ -171,6 +192,7 @@ class SiteBuilder
             . '"services":{"title":"","intro":""}}' . "\n"
             . "services.title is a short heading for the menu or list of offerings. services.intro is one short sentence "
             . "about it that does not list prices or items.\n"
+            . "Always call the business exactly \"{$site->business_name}\", even if a note spells it differently.\n"
             . "owner_notes were written by the owner. Put what they say (events, specialities, atmosphere, story) into about.body "
             . "in friendly, clear sentences, without adding anything that is not in them or in the other facts. "
             . "about.body should be 2 to 4 sentences when there is anything to say.\n"
