@@ -5,7 +5,7 @@
   $hasAbout = trim((string) data_get($c,'about.body')) !== '';
   $aboutPhoto = ($hasAbout && $d['about_id']) ? $gallery->firstWhere('id', $d['about_id']) : null;
   $hasContact = collect(['phone','email','address','hours'])->contains(fn($k) => trim((string) data_get($c,'contact.'.$k)) !== '');
-  $cats = collect(data_get($c, 'services.categories', []));
+  $cats = collect(\App\Services\SiteBuilder::cleanCategories(data_get($c, 'services.categories', [])));
   $named = $cats->filter(fn($k) => ($k['name'] ?? '') !== '');
   $rest = $gallery->reject(fn($g) => $cover && $g->id === $cover->id)->reject(fn($g) => $aboutPhoto && $g->id === $aboutPhoto->id)->values();
   $vars = collect($d['vars'])->map(fn($v,$k)=>"$k:$v")->implode(';');
@@ -59,7 +59,7 @@ section{max-width:1040px;margin:auto;padding:56px 22px}
 
 /* menu */
 .menu{background:var(--card);border-top:1px solid var(--line);border-bottom:1px solid var(--line);max-width:none}
-.menu>div{max-width:1040px;margin:auto}
+.menu>div{max-width:996px;margin:auto}
 .menu .intro{color:var(--muted);margin:18px 0 0;max-width:620px}
 .chipbar{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 8px}
 .chipbar a{border:1px solid var(--line);background:var(--paper);border-radius:99px;padding:4px 16px;font-size:14px;text-decoration:none;color:var(--ink)}
@@ -89,7 +89,7 @@ section{max-width:1040px;margin:auto;padding:56px 22px}
 
 /* contact */
 .contact{background:var(--dark);color:#fff;max-width:none}
-.contact>div{max-width:1040px;margin:auto}
+.contact>div{max-width:996px;margin:auto}
 .contact h2{font-size:clamp(28px,4vw,38px);margin-bottom:28px}
 .cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
 .cgrid small{display:block;text-transform:uppercase;letter-spacing:.12em;font-size:12px;opacity:.7;margin-bottom:4px}
@@ -156,7 +156,7 @@ nav span a{order:5}
 <nav><div><b>{{ $site->business_name }}</b>
 <span>
   @if($showAbout)<a href="#about" {!! $o('about') !!}>About</a>@endif
-  @if($cats->count() || $edit)<a href="#menu" {!! $o('menu') !!}>Menu</a>@endif
+  @if($cats->count() || $edit)<a href="#menu" {!! $o('menu') !!}>{{ data_get($c,'services.title') ?: 'Menu' }}</a>@endif
   @if($rest->count())<a href="#gallery" {!! $o('gallery') !!}>Gallery</a>@endif
   @if($team->count())<a href="#team" {!! $o('team') !!}>Team</a>@endif
   @if($showContact)<a href="#contact" style="order:99">Contact</a>@endif
