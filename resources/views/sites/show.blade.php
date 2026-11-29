@@ -11,13 +11,18 @@
 @endforeach
 </ol>
 
+@php
+  $roleNames = ['menu' => 'Menu', 'gallery' => 'Gallery', 'team' => 'Team'];
+  $imgs = $site->sources->where('type','file')->filter(fn($s) => $s->path && preg_match('/\.(jpe?g|png|webp)$/i', $s->path))->values();
+@endphp
+
 <div class="card">
 <h2>1. Sources</h2>
 <p class="sub">What the app has to work with.</p>
 @forelse($site->sources as $s)
 <div class="src">
-  <span>{{ ucfirst($s->type) }}: {{ $s->label }}<br>
-  @if($s->status !== 'ok')<small>Could not read this. Paste its details below.</small>@endif</span>
+  <span>{{ ucfirst($s->type) }}@if($s->role) ({{ $roleNames[$s->role] ?? $s->role }})@endif: {{ $s->label }}<br>
+  @if($s->status !== 'ok')<small>Could not read this. {{ $s->type === 'web' && $s->text ? $s->text : 'Paste its details below.' }}</small>@endif</span>
   <span class="badge {{ $s->status }}">{{ $s->status }}</span>
 </div>
 @empty
@@ -25,15 +30,53 @@
 @endforelse
 
 <form method="POST" action="/sites/{{ $site->id }}/notes">@csrf
-<label>Add details by hand</label>
+<label>Add your own details</label>
 <textarea name="note" rows="3" placeholder="Anything we should know? Opening hours, phone number, specialities, how you'd describe your business..."></textarea>
 <button class="ghost" type="submit">Add note</button>
 </form>
 </div>
 
 <div class="card">
+<h2>Photos</h2>
+<p class="sub">Say what each photo is. <b>Menu</b> photos are read for items and prices, <b>Gallery</b> photos are shown on the site (the first is the cover), and <b>Team</b> photos go in a team section.</p>
+
+@if($imgs->count())
+<form method="POST" action="/sites/{{ $site->id }}/photos">@csrf
+<div class="photos">
+@foreach($imgs as $p)
+<div class="photo">
+  <img src="{{ asset('storage/'.$p->path) }}" alt="{{ $p->label }}" loading="lazy">
+  <select name="photo[{{ $p->id }}][role]">
+    @foreach($roleNames as $k => $name)<option value="{{ $k }}" @selected($p->role === $k)>{{ $name }}</option>@endforeach
+  </select>
+  <input name="photo[{{ $p->id }}][caption]" value="{{ $p->caption }}" placeholder="{{ $p->role === 'team' ? 'Name, role (optional)' : 'Caption (optional)' }}">
+  <label class="rm"><input type="checkbox" name="photo[{{ $p->id }}][remove]" value="1"> Remove</label>
+</div>
+@endforeach
+</div>
+<button class="ghost" type="submit">Save photos</button>
+</form>
+@else
+<p class="hint">No photos yet.</p>
+@endif
+
+<form class="addfiles" method="POST" action="/sites/{{ $site->id }}/files" enctype="multipart/form-data">@csrf
+<label>Add more</label>
+<div class="row2">
+  <select name="role">
+    <option value="gallery">Photos of the place</option>
+    <option value="menu">Menu or price list</option>
+    <option value="team">Team photos</option>
+  </select>
+  <input type="file" name="files[]" multiple accept=".pdf,.txt,.csv,.jpg,.jpeg,.png,.webp" required>
+</div>
+<button class="ghost" type="submit">Upload</button>
+</form>
+</div>
+
+<div class="card">
 <h2>2. Research and build</h2>
-<p class="sub">Searches the web, reads your sources, and asks you if anything is unclear.</p>
+<p class="sub">Searches the web, reads your sources and menu photos, and asks you if anything is unclear.</p>
 <form method="POST" action="/sites/{{ $site->id }}/build" data-busy data-overlay>@csrf
 <button type="submit">{{ $site->content ? 'Re-run research and regenerate everything' : 'Research and build my website' }}</button>
 </form>
@@ -44,13 +87,13 @@
 <h2>3. Please confirm</h2>
 <p class="sub">I won't guess. Pick the right answer or type your own.</p>
 <form method="POST" action="/sites/{{ $site->id }}/resolve" data-busy data-overlay>@csrf
-@foreach($open as $c)
+@foreach($open as $q)
 <fieldset>
-<legend>{{ $c->field === 'business' ? 'Several businesses match. Which one is yours?' : 'Sources disagree about: '.$c->field }}</legend>
-@foreach($c->options as $o)
-<label class="opt"><input type="radio" name="choice[{{ $c->id }}]" value="{{ $o['value'] }}"><span>{{ $o['value'] }} <small class="hint">({{ $o['source'] }})</small></span></label>
+<legend>{{ $q->field === 'business' ? 'Several businesses match. Which one is yours?' : 'Sources disagree about: '.$q->field }}</legend>
+@foreach($q->options as $o)
+<label class="opt"><input type="radio" name="choice[{{ $q->id }}]" value="{{ $o['value'] }}"><span>{{ $o['value'] }} <small class="hint">({{ $o['source'] }})</small></span></label>
 @endforeach
-<input name="custom[{{ $c->id }}]" placeholder="None of these. Type the correct value">
+<input name="custom[{{ $q->id }}]" placeholder="None of these. Type the correct value">
 </fieldset>
 @endforeach
 <button type="submit">Continue</button>
@@ -58,58 +101,18 @@
 </div>
 
 @elseif($site->content)
-@php $c = $site->content; @endphp
-<form method="POST" action="/sites/{{ $site->id }}">@csrf @method('PUT')
-<div class="card">
-<h2>3. Edit your website</h2>
-<p class="sub">Save before regenerating a section, because regenerating replaces unsaved edits in that section.</p>
-
-<h3>Hero</h3>
-<label>Headline</label><input name="hero[headline]" value="{{ data_get($c,'hero.headline') }}">
-<label>Subheadline</label><input name="hero[subheadline]" value="{{ data_get($c,'hero.subheadline') }}">
-<label>Button text</label><input name="hero[cta]" value="{{ data_get($c,'hero.cta') }}">
-<button class="ghost" type="submit" form="regen-hero">Regenerate hero</button>
+<div class="card previewcard" id="previewcard">
+<div class="phead">
+  <div>
+    <h2>3. Preview and edit</h2>
+    <p class="sub">This is your actual website. Press the icon on the right to open it in a new page, where you can click any text to change it, redesign it with AI and publish.</p>
+  </div>
+  <a class="expand" href="/sites/{{ $site->id }}/preview" target="_blank" rel="noopener" title="Open in a new page" aria-label="Open the preview in a new page">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>
+  </a>
 </div>
-
-<div class="card">
-<h3 style="margin-top:0">About</h3>
-<label>Title</label><input name="about[title]" value="{{ data_get($c,'about.title') }}">
-<label>Text</label><textarea name="about[body]" rows="5">{{ data_get($c,'about.body') }}</textarea>
-<button class="ghost" type="submit" form="regen-about">Regenerate about</button>
+<iframe class="pv" src="/sites/{{ $site->id }}/preview?embed=1" title="Website preview"></iframe>
 </div>
-
-<div class="card">
-<h3 style="margin-top:0">Services</h3>
-<label>Section title</label><input name="services[title]" value="{{ data_get($c,'services.title') }}">
-@php $items = collect(data_get($c,'services.items', []))->push(['name'=>'','description'=>'','price'=>'']); @endphp
-<label>Items <small class="hint">(last row is empty, to add one more)</small></label>
-@foreach($items as $i => $it)
-<div class="row3">
-<input name="items[{{ $i }}][name]" placeholder="Name" value="{{ $it['name'] ?? '' }}">
-<input name="items[{{ $i }}][description]" placeholder="Description" value="{{ $it['description'] ?? '' }}">
-<input name="items[{{ $i }}][price]" placeholder="Price" value="{{ $it['price'] ?? '' }}">
-</div>
-@endforeach
-<button class="ghost" type="submit" form="regen-services">Regenerate services</button>
-</div>
-
-<div class="card">
-<h3 style="margin-top:0">Contact</h3>
-<p class="hint">Only verified facts go here. Missing items stay empty until you fill them in.</p>
-<div class="row2">
-@foreach(['phone','email','address','hours'] as $f)
-@php $v = data_get($c, 'contact.'.$f); @endphp
-<div><label>{{ ucfirst($f) }} @if(!$v)<span class="badge failed">not found</span>@endif</label>
-<input name="contact[{{ $f }}]" value="{{ $v }}" class="{{ $v ? '' : 'warn' }}"></div>
-@endforeach
-</div>
-<button type="submit">Save changes</button>
-</div>
-</form>
-
-@foreach(['hero','about','services'] as $sec)
-<form id="regen-{{ $sec }}" method="POST" action="/sites/{{ $site->id }}/regenerate/{{ $sec }}" data-busy>@csrf</form>
-@endforeach
 
 <div class="card">
 <h2>4. Publish</h2>
