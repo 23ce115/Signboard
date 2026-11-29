@@ -1,71 +1,50 @@
-# Signboard
+# Signboard — AI Builds My Website
 
-Turn what a business already has (a name, a city, links, a PDF menu, photos) into an editable, publishable website.
+A Laravel 13 + MySQL app for small business owners. Give it a business name and city, add links, notes, photos or files, and it researches the business, writes a website with Gemini, lets you edit it right on the page, and publishes it to a public URL. Everything is stored in MySQL.
 
-Signboard researches the business, reads the files and links it is given, and writes the site with AI. It never invents facts. When sources disagree, or several businesses share a name, it asks the user instead of guessing.
-
-Built with **Laravel**, **MySQL** and **Google Gemini**.
-
-> Demo video: _add link here_
-> Design and trade-off notes: see [DECISIONS.md](DECISIONS.md)
+Built for the InstaWeb Labs (Websites.co.in) Full Stack internship assignment.
 
 ## What it does
 
-1. **Intake.** The user enters a business name and a city. Links (website, Instagram, Google Maps and so on) and files (PDF, TXT, CSV, JPG, PNG, WEBP, up to 10 MB each) are optional.
-2. **Reading sources.** PDFs and text files are parsed. Web pages are fetched and stripped to text. Social sites that block automated reading (Instagram, Facebook, LinkedIn, X) are marked `blocked` and never scraped. The user can paste those details in by hand.
-3. **Web research.** Gemini searches the web (Google Search grounding) for the business. If search is unavailable, the build continues with the user's own sources and marks the search as `failed`.
-4. **Fact extraction.** The AI extracts facts only from the collected sources and records where each one came from.
-5. **Conflict handling.** The app stops and asks the user when:
-   - more than one business matches the name, or
-   - sources give different values for phone, email, address or hours.
-6. **Writing.** Gemini writes the hero, about and services copy from the verified facts only. **Contact details are never written by the AI.** They come from the facts the user confirmed, and missing ones stay empty and are flagged.
-7. **Editing.** The user can edit every field, and regenerate a single section (hero, about or services).
-8. **Publishing.** One click publishes the site at a public URL: `/s/{slug}`.
+1. **Create a site** from a business name and city.
+2. **Add what you know:** website or social links, notes, photos, and files (menus, price lists, PDFs, photos of menus).
+3. **Research and build.** The app searches the web (Gemini with Google Search), reads the links and files you gave it, reads menu photos with Gemini vision, and generates the site content.
+4. **Never invents facts.** If two businesses share a name, or sources disagree, the app asks the owner to choose. If a social site blocks reading, it says so and uses what the owner typed. Missing details are left out, not made up.
+5. **AI picks the look.** Gemini chooses the colour palette, fonts, hero style, gallery layout and where photos go. Code checks every choice (colour contrast, allowed fonts, allowed layouts), so a bad answer cannot break the page.
+6. **Edit in a live preview.** Open the preview in its own tab and click any text to edit it. Drag sections and elements to reorder or place them freely (desktop). Undo, redo and reload buttons are included. You can rewrite a single section with AI, or ask for a new design.
+7. **Publish.** The site gets a public address like `/s/your-business-abc12`.
 
-Everything (sites, sources, conflicts and generated content) is stored in MySQL.
+## Requirements
 
-## Tech
-
-| Part | Choice |
-|---|---|
-| Backend | Laravel (PHP 8.2+) |
-| Database | MySQL |
-| AI | Google Gemini API (REST, no SDK) |
-| PDF reading | `smalot/pdfparser` |
-| Frontend | Blade templates, plain CSS, a little vanilla JS (no build step) |
+- PHP 8.3+, Composer
+- MySQL
+- A Gemini API key (https://aistudio.google.com)
 
 ## Setup
 
-You need PHP 8.2+, Composer and MySQL. On Windows, [Laragon](https://laragon.org) installs all three.
-
 ```bash
-git clone <this-repo-url>
-cd <repo-folder>
-
+git clone <this repo>
+cd <repo folder>
 composer install
-cp .env.example .env        # on Windows: copy .env.example .env
+cp .env.example .env
 php artisan key:generate
 ```
 
-Create an empty MySQL database named `ai_website_builder`, then edit `.env`:
+Open `.env` and set:
 
-```env
+```
 APP_NAME=Signboard
+APP_URL=http://127.0.0.1:8000
 
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=ai_website_builder
+DB_DATABASE=signboard
 DB_USERNAME=root
 DB_PASSWORD=
 
-GEMINI_API_KEY=your_key_here
-GEMINI_MODEL=your_model_here
+GEMINI_API_KEY=your key here
+GEMINI_MODEL=<a Gemini model name, see .env.example>
 ```
 
-Get a free key at <https://aistudio.google.com/apikey>. Google renames and retires models often, so check AI Studio for a current Flash model and put its exact ID in `GEMINI_MODEL`. A `404 model not found` error means the name needs updating.
-
-Then:
+Create an empty MySQL database with the name you put in `DB_DATABASE`, then:
 
 ```bash
 php artisan migrate
@@ -73,66 +52,33 @@ php artisan storage:link
 php artisan serve
 ```
 
-Open <http://127.0.0.1:8000>.
+Open http://127.0.0.1:8000.
 
-**No API keys are committed.** The key lives only in `.env`, which is git-ignored. `.env.example` has the key left blank.
+**API keys are never committed.** `.env` is git-ignored and `.env.example` has the key left blank.
 
-## How it is organised
+## Sharing a public link while developing
 
-```
-app/
-  Http/Controllers/SiteController.php   routes: intake, build, resolve, edit, publish
-  Models/                               Site, Source, Conflict
-  Services/
-    GeminiService.php                   Gemini REST calls (search mode + JSON mode)
-    SourceReader.php                    reads files and links, flags blocked sites
-    SiteBuilder.php                     research, extract, detect conflicts, generate, regenerate
-database/migrations/                    sites, sources, conflicts tables
-resources/views/
-  layouts/app.blade.php                 shared layout, light/dark theme, progress overlay
-  sites/create.blade.php                landing page and intake form
-  sites/show.blade.php                  sources, questions, editor, publish
-  sites/public.blade.php                the published website
-public/css/app.css                      all styling (theme variables for light and dark)
+Published sites are served by the app, so they are only reachable while the app is running. To test from a phone or share a link, use a tunnel such as ngrok:
+
+```bash
+ngrok http 8000
 ```
 
-### Data model
+Set `APP_URL` in `.env` to the `https://...` address ngrok shows, then run `php artisan config:clear` and restart `php artisan serve`. When `APP_URL` starts with `https://`, the app forces https links so styles load.
 
-- **sites**: name, city, slug, generated `content` (JSON), `inputs` (JSON: extracted facts, verified values, chosen business), `status` (`draft` or `published`)
-- **sources**: one row per file, link, web search or note, with extracted text and a status (`ok`, `blocked` or `failed`)
-- **conflicts**: one row per open question (the field, the options with their sources, and the user's answer)
+Open the app through that address (not 127.0.0.1) so the published link you copy is the public one.
 
-### Routes
+## Project layout
 
-| Method | Path | Purpose |
-|---|---|---|
-| GET | `/` | Landing page and intake form |
-| POST | `/sites` | Create a site and save its sources |
-| GET | `/sites/{site}` | Sources, questions, editor, publish |
-| POST | `/sites/{site}/notes` | Add details by hand |
-| POST | `/sites/{site}/build` | Research, extract, detect conflicts, generate |
-| POST | `/sites/{site}/resolve` | Save the user's answers, then continue |
-| PUT | `/sites/{site}` | Save edits |
-| POST | `/sites/{site}/regenerate/{section}` | Regenerate `hero`, `about` or `services` |
-| POST | `/sites/{site}/publish` | Make it live |
-| GET | `/s/{slug}` | The public site |
+| Path | What it does |
+|---|---|
+| `app/Services/GeminiService.php` | Talks to Gemini: search grounding, JSON output, vision |
+| `app/Services/SiteBuilder.php` | Collects facts, reads files and photos, generates and regenerates content |
+| `app/Services/DesignService.php` | Asks Gemini for a design and validates every choice |
+| `app/Http/Controllers/SiteController.php` | Pages, in-place saving, publishing |
+| `resources/views/sites/public.blade.php` | The generated site and the live editor |
+| `resources/views/sites/show.blade.php` | The builder page for one site |
 
-## How the "never invent facts" rule is enforced
+## Known limits
 
-- The extraction step is told to use only the supplied sources, and to list every distinct value it finds with its source name.
-- Disagreements are detected in code (phone numbers are compared by their last 10 digits), not left to the AI.
-- The copywriting step only receives confirmed facts.
-- Contact details are copied from confirmed facts into the page after generation. The AI never writes them.
-- Anything missing is shown as blank and highlighted in the editor, so the user fills it in.
-
-## Known limitations
-
-- **No login.** Anyone who knows an edit URL (`/sites/{id}`) can open it. Fine for a demo, not for production.
-- **Builds run inside one web request** (up to about a minute). There is no queue or background worker.
-- **Images are stored and shown but not read.** The AI does not look at photos, and scanned (image-only) PDFs produce no text.
-- **Social pages that block reading** need their details pasted in by hand.
-- **Free Gemini quotas are small.** Repeated builds can hit a 429 rate limit. Web search is the part most likely to be limited, and the app falls back to the user's own sources if it fails.
-- **No HEIC support** for photos.
-- Published sites live on the same app under `/s/{slug}`. There are no custom domains.
-
-See [DECISIONS.md](DECISIONS.md) for what was cut and what comes next.
+See `DECISIONS.md` for what was cut and what comes next.
