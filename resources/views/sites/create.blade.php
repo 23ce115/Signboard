@@ -5,12 +5,12 @@
   <div>
     <span class="sticker">no sign-up. about a minute.</span>
     <h1>Your business is already <mark>everywhere</mark>. Now put it <span class="squiggle">in one place</span>.</h1>
-    <p class="lead">Drop in an Instagram link, a PDF menu, a few photos. {{ config('app.name') }} reads it all, checks that the facts agree, and hands back a site you can edit and publish.</p>
+    <p class="lead">Drop in an Instagram link, a menu, a few photos. {{ config('app.name') }} reads it all, checks that the facts agree, and hands back a site you can edit and publish.</p>
     <a href="#start" class="btn big">Start building ↓</a>
   </div>
 
   <div class="demo">
-    <div class="chips"><span class="c1">menu.pdf</span><span class="c2">instagram link</span><span class="c3">12 photos</span></div>
+    <div class="chips"><span class="c1">menu photo</span><span class="c2">instagram link</span><span class="c3">12 photos</span></div>
     <div class="browser">
       <div class="bar"><i></i><i></i><i></i><span>yourbusiness.site</span></div>
       <div class="screen">
@@ -34,7 +34,7 @@
 
 <section class="promises">
   <div><h3>It asks, it doesn't guess</h3><p>Two businesses with one name? Two phone numbers? You choose.</p></div>
-  <div><h3>Nothing made up</h3><p>Phone, address and hours only come from real sources. Missing means blank.</p></div>
+  <div><h3>Nothing made up</h3><p>Phone, address, hours, items and prices only come from real sources. Missing means blank.</p></div>
   <div><h3>You stay in charge</h3><p>Edit any line, redo one section, publish when you're happy.</p></div>
 </section>
 
@@ -51,17 +51,40 @@
   </div>
   <p class="hint">That's enough to start. We'll search the web for the rest. Adding an area helps if the name is common.</p>
 
-  <details class="more">
-    <summary>Got more? Add links or files <span class="hint">(optional)</span></summary>
+  <details class="more" open>
+    <summary>Got more? Add links, a menu or photos <span class="hint">(optional)</span></summary>
+
     <label>Links</label>
     <textarea name="links" rows="3" placeholder="Website, Instagram, Facebook, Google Maps, Zomato... one per line">{{ old('links') }}</textarea>
-    <p class="hint">Instagram and Facebook block automated reading. You can paste their text in the next step.</p>
-    <label>Files</label>
-    <div class="drop" id="drop">
-      <input type="file" name="files[]" id="files" multiple accept=".pdf,.txt,.csv,.jpg,.jpeg,.png,.webp">
-      <p><b>Drop files here</b> or click to browse<br><span class="hint">PDF menu, price list (txt/csv), photos. Up to 10 MB each.</span></p>
-      <ul id="flist"></ul>
+    <p class="hint">Paste any links you have. If a page can't be read, you can add its details yourself in the next step.</p>
+
+    <div class="zones">
+      <div>
+        <label>Menu or price list</label>
+        <div class="drop" data-ok="pdf|txt|csv|jpe?g|png|webp">
+          <input type="file" name="menu[]" multiple accept=".pdf,.txt,.csv,.jpg,.jpeg,.png,.webp">
+          <p><b>Menu</b><br><span class="hint">Photo, PDF, txt or csv. We read it and build the menu.</span></p>
+          <ul></ul><p class="fnote"></p>
+        </div>
+      </div>
+      <div>
+        <label>Photos of the place</label>
+        <div class="drop" data-ok="jpe?g|png|webp">
+          <input type="file" name="photos[]" multiple accept=".jpg,.jpeg,.png,.webp">
+          <p><b>Shop or café</b><br><span class="hint">Inside, outside, food. The first one becomes the cover.</span></p>
+          <ul></ul><p class="fnote"></p>
+        </div>
+      </div>
+      <div>
+        <label>Team photos</label>
+        <div class="drop" data-ok="jpe?g|png|webp">
+          <input type="file" name="team[]" multiple accept=".jpg,.jpeg,.png,.webp">
+          <p><b>Staff</b><br><span class="hint">Only if you have a team to show. You add names later.</span></p>
+          <ul></ul><p class="fnote"></p>
+        </div>
+      </div>
     </div>
+    <p class="hint">JPG, PNG, WEBP and PDF files up to 10 MB each. You can add or change photos on the next page.</p>
   </details>
 
   <button type="submit">Continue →</button>
@@ -69,25 +92,27 @@
 </section>
 
 <script>
-const drop = document.getElementById('drop'), files = document.getElementById('files'),
-      flist = document.getElementById('flist'), fnote = document.getElementById('fnote');
-const OK = /\.(pdf|txt|csv|jpe?g|png|webp)$/i, MAX = 10 * 1024 * 1024;
+const MAX = 10 * 1024 * 1024;
+document.querySelectorAll('.drop').forEach(drop => {
+  const input = drop.querySelector('input[type=file]'),
+        list = drop.querySelector('ul'),
+        note = drop.querySelector('.fnote'),
+        ok = new RegExp('\\.(' + drop.dataset.ok + ')$', 'i');
 
-['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, () => drop.classList.add('over')));
-['dragleave','drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, () => drop.classList.add('over')));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
 
-files.addEventListener('change', () => {
-  const keep = new DataTransfer(), skipped = [];
-  [...files.files].forEach(f => {
-    if (!OK.test(f.name)) skipped.push(f.name + ' (not supported)');
-    else if (f.size > MAX) skipped.push(f.name + ' (over 10 MB)');
-    else keep.items.add(f);
+  input.addEventListener('change', () => {
+    const keep = new DataTransfer(), skipped = [];
+    [...input.files].forEach(f => {
+      if (!ok.test(f.name)) skipped.push(f.name + ' (not supported here)');
+      else if (f.size > MAX) skipped.push(f.name + ' (over 10 MB)');
+      else keep.items.add(f);
+    });
+    input.files = keep.files;
+    note.textContent = skipped.length ? 'Skipped: ' + skipped.join(', ') : '';
+    list.innerHTML = [...input.files].map(f => '<li>' + f.name.replace(/</g, '') + '</li>').join('');
   });
-  files.files = keep.files;
-  fnote.textContent = skipped.length
-    ? 'Skipped: ' + skipped.join(', ') + '. Only PDF, TXT, CSV, JPG, PNG and WEBP files are accepted.'
-    : '';
-  flist.innerHTML = [...files.files].map(f => '<li>' + f.name.replace(/</g, '') + '</li>').join('');
 });
 </script>
 @endsection
