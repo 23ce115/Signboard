@@ -64,7 +64,7 @@
         <div class="drop" data-ok="pdf|txt|csv|jpe?g|png|webp">
           <input type="file" name="menu[]" multiple accept=".pdf,.txt,.csv,.jpg,.jpeg,.png,.webp">
           <p><b>Menu</b><br><span class="hint">Photo, PDF, txt or csv. We read it and build the menu.</span></p>
-          <ul></ul><p class="fnote"></p>
+          <ul></ul><p class="cnt"></p><p class="fnote"></p>
         </div>
       </div>
       <div>
@@ -72,7 +72,7 @@
         <div class="drop" data-ok="jpe?g|png|webp">
           <input type="file" name="photos[]" multiple accept=".jpg,.jpeg,.png,.webp">
           <p><b>Shop or café</b><br><span class="hint">Inside, outside, food. The first one becomes the cover.</span></p>
-          <ul></ul><p class="fnote"></p>
+          <ul></ul><p class="cnt"></p><p class="fnote"></p>
         </div>
       </div>
       <div>
@@ -80,7 +80,7 @@
         <div class="drop" data-ok="jpe?g|png|webp">
           <input type="file" name="team[]" multiple accept=".jpg,.jpeg,.png,.webp">
           <p><b>Staff</b><br><span class="hint">Only if you have a team to show. You add names later.</span></p>
-          <ul></ul><p class="fnote"></p>
+          <ul></ul><p class="cnt"></p><p class="fnote"></p>
         </div>
       </div>
     </div>
@@ -96,11 +96,37 @@ const MAX = 10 * 1024 * 1024;
 document.querySelectorAll('.drop').forEach(drop => {
   const input = drop.querySelector('input[type=file]'),
         list = drop.querySelector('ul'),
+        cnt = drop.querySelector('.cnt'),
         note = drop.querySelector('.fnote'),
-        ok = new RegExp('\\.(' + drop.dataset.ok + ')$', 'i');
+        ok = new RegExp('\\.(' + drop.dataset.ok + ')$', 'i'),
+        isImg = /\.(jpe?g|png|webp)$/i;
+  let urls = [];
 
   ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, () => drop.classList.add('over')));
   ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
+
+  function render() {
+    urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
+    const files = [...input.files];
+    list.innerHTML = '';
+    files.forEach(f => {
+      const li = document.createElement('li'); li.title = f.name;
+      if (isImg.test(f.name)) {
+        const img = document.createElement('img'), u = URL.createObjectURL(f);
+        urls.push(u); img.src = u; img.alt = ''; li.appendChild(img);
+      } else {
+        li.textContent = f.name.split('.').pop().toUpperCase();
+      }
+      list.appendChild(li);
+    });
+    cnt.innerHTML = '';
+    if (files.length) {
+      cnt.append(files.length + (files.length === 1 ? ' file added' : ' files added'));
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Clear';
+      b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); input.value = ''; note.textContent = ''; render(); });
+      cnt.appendChild(b);
+    }
+  }
 
   input.addEventListener('change', () => {
     const keep = new DataTransfer(), skipped = [];
@@ -111,7 +137,7 @@ document.querySelectorAll('.drop').forEach(drop => {
     });
     input.files = keep.files;
     note.textContent = skipped.length ? 'Skipped: ' + skipped.join(', ') : '';
-    list.innerHTML = [...input.files].map(f => '<li>' + f.name.replace(/</g, '') + '</li>').join('');
+    render();
   });
 });
 </script>
