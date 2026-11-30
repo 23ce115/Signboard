@@ -247,7 +247,7 @@ nav span a{order:5}
 @else
 @if(data_get($c,'contact.phone'))<div {!! $fa('contact:phone') !!} style="order:{{ $co['phone'] }};{!! $tr('contact:phone') !!}"><small>Phone</small><a href="tel:{{ preg_replace('/[^\d+]/','',data_get($c,'contact.phone')) }}">{{ data_get($c,'contact.phone') }}</a></div>@endif
 @if(data_get($c,'contact.email'))<div {!! $fa('contact:email') !!} style="order:{{ $co['email'] }};{!! $tr('contact:email') !!}"><small>Email</small><a href="mailto:{{ data_get($c,'contact.email') }}">{{ data_get($c,'contact.email') }}</a></div>@endif
-@if(data_get($c,'contact.address'))<div {!! $fa('contact:address') !!} style="order:{{ $co['address'] }};{!! $tr('contact:address') !!}"><small>Address</small>{{ data_get($c,'contact.address') }}</div>@endif
+@if(data_get($c,'contact.address'))<div {!! $fa('contact:address') !!} style="order:{{ $co['address'] }};{!! $tr('contact:address') !!}"><small>Address</small><a href="https://www.google.com/maps/search/?api=1&query={{ urlencode(data_get($c,'contact.address').' '.$site->business_name) }}" target="_blank" rel="noopener">{{ data_get($c,'contact.address') }}</a></div>@endif
 @if(data_get($c,'contact.hours'))<div {!! $fa('contact:hours') !!} style="order:{{ $co['hours'] }};{!! $tr('contact:hours') !!}"><small>Hours</small>{!! nl2br(e(data_get($c,'contact.hours'))) !!}</div>@endif
 @endif
 </div></div></section>
