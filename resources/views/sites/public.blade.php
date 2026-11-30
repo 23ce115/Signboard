@@ -91,7 +91,7 @@ section{max-width:1040px;margin:auto;padding:56px 22px}
 .contact{background:var(--dark);color:#fff;max-width:none}
 .contact>div{max-width:996px;margin:auto}
 .contact h2{font-size:clamp(28px,4vw,38px);margin-bottom:28px}
-.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
+.cgrid{display:flex;flex-wrap:wrap;gap:28px 56px}.cgrid>div{min-width:0;max-width:340px}.cgrid a,.cgrid span{overflow-wrap:break-word}
 .cgrid small{display:block;text-transform:uppercase;letter-spacing:.12em;font-size:12px;opacity:.7;margin-bottom:4px}
 .cgrid a{color:#fff}
 footer{background:var(--dark);color:#fff;opacity:.9;text-align:center;padding:22px;font-size:14px}
@@ -237,7 +237,7 @@ nav span a{order:5}
 
 @if($showContact)
 <section id="contact" class="contact" style="order:99"><div>
-<h2 {!! $fa('contact:title') !!} style="{!! $tr('contact:title') !!}">Come say hello</h2>
+<h2 {!! $ed('contact.title','Heading') !!} {!! $fa('contact:title') !!} style="{!! $tr('contact:title') !!}">{{ data_get($c,'contact.title') ?: 'Contact us' }}</h2>
 <div class="cgrid">
 @if($edit)
 <div {!! $sa('cfield','phone') !!} {!! $fa('contact:phone') !!} style="order:{{ $co['phone'] }};{!! $tr('contact:phone') !!}"><small>Phone</small><span {!! $ed('contact.phone','Phone number') !!}>{{ data_get($c,'contact.phone') }}</span></div>
