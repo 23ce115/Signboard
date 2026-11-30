@@ -21,7 +21,8 @@
 ## What I cut
 
 - **Permanent hosting.** The demo link depends on a local server and a tunnel. It is not production hosting.
-- **User accounts.** Anyone who can open the builder can use it. A single shared password gate is the most I would add; real accounts, with each owner seeing only their own sites, are not built.
+- **User accounts and login.** Anyone who can open the builder can use it, so during the demo I share only the published site links. Accounts, with each owner seeing only their own sites, are not built.
+- **Perfect photo choice.** The AI ranks photos by relevance and picks the hero photo, but it can still choose a weak one. The owner can drag photos into a better order.
 - **Custom domains and SSL per site.** Sites live under one address with a slug.
 - **Reading blocked social pages.** Instagram and Facebook often block automated reading. I report this honestly instead of working around it. Owners can paste text or upload screenshots instead.
 - **Free drag on phones.** Free placement is desktop only; phones use the clean stacked layout.
@@ -31,7 +32,7 @@
 ## What's next
 
 1. Deploy to a real server with MySQL, queues and HTTPS, and set keys in the host's environment.
-2. Add real accounts and per-owner site ownership.
+2. Add real accounts, a login and per-owner site ownership.
 3. Per-site custom domains.
 4. Version history for each site, so an owner can roll back past a single undo.
 5. A test suite around the builder and the design validator.
