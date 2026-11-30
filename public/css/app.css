@@ -781,16 +781,55 @@ button.ghost:hover {
 .drop p {
     margin: 0;
 }
+.drop .fl {
+    position: relative;
+    z-index: 2;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin: 14px 0 0;
+}
+.drop .fl.has {
+    display: flex;
+}
 .drop ul {
     list-style: none;
-    margin: 14px 0 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    margin: 0;
+    padding: 2px 0 6px;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: nowrap;
     gap: 8px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bd) transparent;
 }
-.drop ul:empty {
-    display: none;
+.drop ul::-webkit-scrollbar {
+    height: 6px;
+}
+.drop ul::-webkit-scrollbar-thumb {
+    background: var(--bd);
+    border-radius: 6px;
+}
+.drop .arw {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--bd);
+    background: var(--card);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: none;
+}
+.drop .arw:disabled {
+    opacity: 0.3;
+    cursor: default;
 }
 .drop .cnt {
     margin: 12px 0 0;
@@ -817,24 +856,17 @@ button.ghost:hover {
     width: auto;
 }
 .drop li {
-    position: relative;
-    aspect-ratio: 1;
-    border-radius: 8px;
+    flex: none;
+    max-width: 170px;
+    white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
     border: 1px solid var(--bd);
     background: var(--card);
-    display: grid;
-    place-items: center;
-    font-size: 12px;
-    font-weight: 700;
     color: var(--text);
-}
-.drop li img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+    border-radius: 99px;
+    padding: 3px 14px;
+    font-size: 13px;
 }
 .drop .fnote {
     font-size: 13px;
@@ -886,9 +918,13 @@ button.ghost:hover {
 }
 .zones {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
     margin-top: 6px;
+}
+.zones > div,
+.drop {
+    min-width: 0;
 }
 .zones label {
     margin-top: 14px;
@@ -1104,7 +1140,7 @@ fieldset.cat > input {
         transform: none;
     }
     .zones {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 @media (max-width: 700px) {
