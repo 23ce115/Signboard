@@ -783,21 +783,65 @@ button.ghost:hover {
 }
 .drop ul {
     list-style: none;
-    margin: 10px 0 0;
+    margin: 14px 0 0;
     padding: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+    gap: 8px;
+}
+.drop ul:empty {
+    display: none;
+}
+.drop .cnt {
+    margin: 12px 0 0;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+}
+.drop .cnt:empty {
+    display: none;
+}
+.drop .cnt button {
+    position: relative;
+    z-index: 2;
+    margin-left: 10px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--pop, #1f7a5a);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+    box-shadow: none;
+    width: auto;
 }
 .drop li {
-    background: var(--card);
-    color: var(--text);
+    position: relative;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    overflow: hidden;
     border: 1px solid var(--bd);
-    border-radius: 99px;
-    padding: 1px 12px;
+    background: var(--card);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+}
+.drop li img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.drop .fnote {
     font-size: 13px;
-    word-break: break-all;
+    margin-top: 8px;
+}
+.drop .fnote:empty {
+    display: none;
 }
 .fnote {
     margin: 10px 0 0;
