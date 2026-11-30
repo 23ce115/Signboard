@@ -302,7 +302,7 @@ class SiteController extends Controller
         if (isset($in['cats']) && is_array($in['cats'])) {
             $c['services']['categories'] = SiteBuilder::cleanCategories($in['cats']);
         }
-        foreach (['phone', 'email', 'address', 'hours'] as $k) {
+        foreach (['phone', 'email', 'address', 'hours', 'title'] as $k) {
             if (isset($in['contact'][$k])) $c['contact'][$k] = $str($in['contact'][$k]);
         }
         foreach (($in['team'] ?? []) as $id => $cap) {
