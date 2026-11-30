@@ -98,27 +98,40 @@ document.querySelectorAll('.drop').forEach(drop => {
         list = drop.querySelector('ul'),
         cnt = drop.querySelector('.cnt'),
         note = drop.querySelector('.fnote'),
-        ok = new RegExp('\\.(' + drop.dataset.ok + ')$', 'i'),
-        isImg = /\.(jpe?g|png|webp)$/i;
-  let urls = [];
+        ok = new RegExp('\\.(' + drop.dataset.ok + ')$', 'i');
 
   ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, () => drop.classList.add('over')));
   ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, () => drop.classList.remove('over')));
 
+  // wrap the list in a row with arrows on both sides
+  const row = document.createElement('div'); row.className = 'fl';
+  const left = document.createElement('button'), right = document.createElement('button');
+  left.type = right.type = 'button'; left.className = right.className = 'arw';
+  left.innerHTML = '&#8249;'; right.innerHTML = '&#8250;';
+  left.setAttribute('aria-label', 'Scroll left'); right.setAttribute('aria-label', 'Scroll right');
+  list.replaceWith(row); row.append(left, list, right);
+  const step = () => Math.max(120, list.clientWidth * 0.8);
+  const sync = () => {
+    left.disabled = list.scrollLeft <= 1;
+    right.disabled = list.scrollLeft + list.clientWidth >= list.scrollWidth - 1;
+    const more = list.scrollWidth > list.clientWidth + 1;
+    left.style.visibility = right.style.visibility = more ? 'visible' : 'hidden';
+  };
+  [[left, -1], [right, 1]].forEach(([btn, dir]) => btn.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation(); list.scrollBy({ left: dir * step() });
+  }));
+  list.addEventListener('scroll', sync);
+  window.addEventListener('resize', sync);
+
   function render() {
-    urls.forEach(u => URL.revokeObjectURL(u)); urls = [];
     const files = [...input.files];
     list.innerHTML = '';
     files.forEach(f => {
-      const li = document.createElement('li'); li.title = f.name;
-      if (isImg.test(f.name)) {
-        const img = document.createElement('img'), u = URL.createObjectURL(f);
-        urls.push(u); img.src = u; img.alt = ''; li.appendChild(img);
-      } else {
-        li.textContent = f.name.split('.').pop().toUpperCase();
-      }
+      const li = document.createElement('li'); li.title = f.name; li.textContent = f.name;
       list.appendChild(li);
     });
+    row.classList.toggle('has', files.length > 0);
+    list.scrollLeft = 0;
     cnt.innerHTML = '';
     if (files.length) {
       cnt.append(files.length + (files.length === 1 ? ' file added' : ' files added'));
@@ -126,6 +139,7 @@ document.querySelectorAll('.drop').forEach(drop => {
       b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); input.value = ''; note.textContent = ''; render(); });
       cnt.appendChild(b);
     }
+    requestAnimationFrame(sync);
   }
 
   input.addEventListener('change', () => {
