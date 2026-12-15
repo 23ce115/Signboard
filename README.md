@@ -6,9 +6,10 @@ researches the business, writes the site with Gemini, and publishes it at `/s/{s
 Stack: React 18 + Vite 5 + react-bootstrap (frontend), Spring Boot 3.5 on Java 21 (backend), MySQL 8.4 with Flyway,
 and Google Gemini called from the backend only.
 
-> **Status: Phase 3 of 5** — sources, uploads, the AI build (vision, web research, verified facts, conflict
-> questions, wording), and now the design and the public page: seven hand-built looks, picked by Gemini and checked
-> in code, rendered at `/s/{slug}` and in the owner's preview. The live editor comes in Phase 4.
+> **Status: Phase 4 of 5** — sources, uploads, the AI build (vision, web research, verified facts, conflict
+> questions, wording), the design and the public page (seven hand-built looks, picked by Gemini and checked in code),
+> and now the live editor: edit in place, reorder sections, undo and redo, rewrite one section with AI, publish.
+> The password gate, DECISIONS.md and the full README come in Phase 5.
 > The full README (tunnels, usage) is completed in Phase 5.
 
 ## Requirements
@@ -102,6 +103,28 @@ impeccable, frontend-design, unslop-anything, emil, gsap). Each look is adapted 
 - In the builder, the Confirm step has **Preview your site**. The preview bar can try any look (only you see it),
   redesign with AI, and publish. Published sites are at `/s/{slug}`; empty sections are hidden, the address opens
   Google Maps, the phone is `tel:` and the email is `mailto:`.
+
+## The live editor (Phase 4)
+Open a built site, go to step 3 **Edit** and press **Open the editor** (or **Edit** in the preview bar). The editor
+is the real public page at `/sites/{id}/editor`:
+
+- **Edit in place**: click any heading, line or contact detail (address, hours, phone, email, website) and type.
+  Enter or clicking away keeps it, Escape puts it back. Contact details you type are stored as you typed them, with
+  "You, in the editor" as their source. The AI never writes them.
+- **Reorder**: drag sections in the **Sections** rail (mouse, pen or touch), press Alt with an arrow key on a
+  section's name, or use the arrows on each section. The top of the page is always first and Contact always last.
+  An order you set is kept when you use Redesign with AI.
+- **Rewrite with AI** on a section (top of the page, About, menu title, photos, team, contact headings) asks Gemini
+  for new wording for that section only. It shows up as an edit you can undo; nothing else on the page changes.
+- **Undo, Redo, Reload** (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y, outside a text box). Reload throws away unsaved changes and
+  loads the saved page. The bar shows *Unsaved changes* until you save; the browser warns before you leave.
+- **Look** tries any of the seven looks; it is saved with the page. **Redesign with AI** picks a new one.
+- **Save** (Ctrl+S) keeps a draft. **Save and publish** (or **Save and update live page**) puts it live at `/s/{slug}`.
+- Step 4 **Publish** shows the public link, publishes or takes the page offline.
+
+API: `PUT /api/sites/{id}/content` with any of `copy`, `facts`, `sectionOrder`, `look` and `publish: true`, and
+`POST /api/sites/{id}/regenerate/{section}` with `{ "current": { field: text } }`, which returns the new wording and
+saves nothing. Both answer 409 while a build is running.
 
 ## Tests
 ```powershell

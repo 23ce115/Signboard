@@ -67,6 +67,7 @@ export default function PreviewPage() {
             </label>
             {tryLook && <span className="sb-preview-note">Trying a look. Only you see this.</span>}
             <div className="sb-preview-actions">
+              <Link to={`/sites/${id}/editor`} className="btn btn-ghost btn-sm"><Icon name="pencil" size={16} /><span>Edit</span></Link>
               <button type="button" className="btn btn-ghost btn-sm" disabled={!!busy} onClick={() => act('redesign')}>
                 {busy === 'redesign' ? 'Redesigning…' : 'Redesign with AI'}
               </button>

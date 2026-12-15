@@ -10,14 +10,13 @@ import { timeAgo } from '../ui.js'
 import ConfirmStep from './ConfirmStep.jsx'
 import Icon from '../components/Icon.jsx'
 import Magnet from '../motion/Magnet.jsx'
+import { EditStep, PublishStep } from './FinishSteps.jsx'
 
 const STEPS = [
   { key: 'sources', label: 'Sources' },
   { key: 'confirm', label: 'Confirm' },
-  { key: 'edit', label: 'Edit', phase: 4, title: 'Live editor',
-    text: 'Click any text on your real site to change it, drag sections into place and rewrite with AI.' },
-  { key: 'publish', label: 'Publish', phase: 4, title: 'Go live',
-    text: 'Publish to a public link that works on every phone, with tap-to-call and maps built in.' },
+  { key: 'edit', label: 'Edit' },
+  { key: 'publish', label: 'Publish' },
 ]
 
 const STATUS_TEXT = { ok: 'Read', pending: 'Queued', failed: 'Blocked' }
@@ -128,7 +127,8 @@ export default function SitePage() {
         </>
       )}
       {step === 'confirm' && <ConfirmStep site={site} onChanged={setSite} reload={load} />}
-      {current?.phase && <ComingSoon step={current} />}
+      {step === 'edit' && <EditStep site={site} />}
+      {step === 'publish' && <PublishStep site={site} onChanged={setSite} />}
       {!current && (
         <div className="sb-locked">
           <p className="sb-body">This step does not exist.</p>
@@ -163,7 +163,7 @@ function Stepper({ step, onPick, site }) {
           onClick={(e) => onPick(s.key, e)}>
           <span className="sb-stepper-n">{i + 1}</span>
           <span>{s.label}</span>
-          {s.phase && <span className="sb-stepper-note"><Icon name="lock" size={14} />Later</span>}
+          {s.key === 'publish' && site.status === 'published' && <span className="sb-stepper-state is-positive">Live</span>}
           {s.key === 'confirm' && stepBadge(site)}
         </button>
       ))}
@@ -181,16 +181,6 @@ function stepBadge(site) {
   return <span className={`sb-stepper-state ${tone}`}>{word}</span>
 }
 
-function ComingSoon({ step }) {
-  return (
-    <section className="sb-locked" key={step.key}>
-      <span className="sb-locked-icon"><Icon name="lock" size={22} /></span>
-      <h2 className="sb-display-m">{step.title}</h2>
-      <p className="sb-caption">Arrives in Phase {step.phase}.</p>
-      <p className="sb-body">{step.text}</p>
-    </section>
-  )
-}
 function SourcesStep({ site, onChanged, reload }) {
   const [details, setDetails] = useState(() => ({
     businessName: site.businessName,

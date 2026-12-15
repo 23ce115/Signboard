@@ -96,13 +96,14 @@ export default function App() {
       {/* Public pages have no builder chrome. */}
       <Route path="/s/:slug" element={<PublicSitePage />} />
       <Route path="/sites/:id/preview" element={<PreviewPage />} />
+      {/* The editor is the real page, full width, under its own bar. */}
+      <Route path="/sites/:id/editor" element={<EditorPage />} />
 
       <Route element={<BuilderLayout />}>
         <Route index element={<HomePage />} />
         <Route path="/new" element={<CreatePage />} />
         <Route path="/sites/:id" element={<SitePage />} />
         <Route path="/sites/:id/:step" element={<SitePage />} />
-        <Route path="/sites/:id/editor" element={<EditorPage />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

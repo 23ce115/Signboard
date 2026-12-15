@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import 'bootstrap/dist/css/bootstrap.min.css'
 import './styles.css'
 import './motion/motion.css'
+import './editor.css'
 import App from './App.jsx'
 
 ReactDOM.createRoot(document.getElementById('root')).render(

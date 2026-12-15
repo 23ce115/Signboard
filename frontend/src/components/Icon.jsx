@@ -2,6 +2,14 @@
 // Always placed beside a text label; the svg itself is hidden from assistive tech.
 
 const PATHS = {
+  arrowUp: <><path d="M10 16V5" /><path d="M5.5 9.5 10 5l4.5 4.5" /></>,
+  arrowDown: <><path d="M10 4v11" /><path d="M5.5 10.5 10 15l4.5-4.5" /></>,
+  undo: <><path d="M7.5 5 4 8.5 7.5 12" /><path d="M4 8.5h7.5a4.5 4.5 0 0 1 0 9H9" /></>,
+  redo: <><path d="M12.5 5 16 8.5 12.5 12" /><path d="M16 8.5H8.5a4.5 4.5 0 0 0 0 9H11" /></>,
+  grip: <><path d="M7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01" strokeWidth="2.4" /></>,
+  sparkle: <><path d="M10 3.5c.5 3.2 1.8 5.5 5.5 6.5-3.7 1-5 3.3-5.5 6.5-.5-3.2-1.8-5.5-5.5-6.5 3.7-1 5-3.3 5.5-6.5Z" /></>,
+  eye: <><path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5Z" /><circle cx="10" cy="10" r="2.2" /></>,
+  pencil: <><path d="M13.5 3.5 16.5 6.5 7 16H4v-3Z" /><path d="m11.5 5.5 3 3" /></>,
   arrowRight: <><path d="M4 10h11" /><path d="m11 5.5 4.5 4.5L11 14.5" /></>,
   arrowLeft: <><path d="M16 10H5" /><path d="M9 5.5 4.5 10 9 14.5" /></>,
   plus: <><path d="M10 4v12" /><path d="M4 10h12" /></>,
