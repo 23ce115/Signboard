@@ -1,0 +1,159 @@
+/* Signboard design system tokens: the only place a colour, a font or a size is written down.
+   Light is the default; dark follows the system setting unless the person picks a theme. */
+
+:root {
+  color-scheme: light;
+
+  /* Colour */
+  --color-paper: #F9F5EC;
+  --color-paper-2: #F0EBE0;
+  --color-paper-3: #E5DFD3;
+  --color-ink: #0D1626;
+  --color-ink-2: #2E3644;
+  --color-muted: #665F57;
+  --color-rule: #D5D0C8;
+  --color-rule-2: #8B857D;
+  --color-enamel: #194CB1;
+  --color-enamel-deep: #0D317A;
+  --color-enamel-tint: #D5E2F9;
+  --color-on-enamel: #F9F5EC;
+  --color-gilt: #E7B551;
+  --color-on-gilt: #0D1626;
+  --color-positive: #006C52;
+  --color-caution: #975800;
+  --color-critical: #B3241F;
+  --color-focus: #194CB1;
+
+  /* Type */
+  --font-display: "Gloock", "Libre Bodoni", ui-serif, Georgia, serif;
+  --font-sans: "Rethink Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-display-xl: 5.5rem;   /* 88 */
+  --text-display-l: 3.75rem;   /* 60 */
+  --text-display-m: 2.5rem;    /* 40 */
+  --text-heading: 1.75rem;     /* 28 */
+  --text-standfirst: 1.375rem; /* 22 */
+  --text-body: 1.0625rem;      /* 17 */
+  --text-body-s: 0.9375rem;    /* 15 */
+  --text-label: 0.875rem;      /* 14 */
+  --text-caption: 0.8125rem;   /* 13 */
+
+  /* Space */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Radius, stroke, layout */
+  --radius-0: 0;
+  --radius-plate: 6px;
+  --rule-hair: 1px;
+  --rule-heavy: 4px;
+  --focus-width: 2px;
+  --container: 1200px;
+  --measure: 66ch;
+  --control-height: 48px;
+  --gutter: var(--space-12);
+
+  /* Surfaces: the ground is one paper step below the raised cards */
+  --surface-ground: var(--color-paper-2);
+  --surface-raised: var(--color-paper);
+  --surface-sunk: var(--color-paper-3);
+
+  /* Depth: shadows carry an offset and a soft blur, tinted from the ink */
+  --color-shadow: #0D1626;
+  --shadow-1: 0 1px 2px color-mix(in oklab, var(--color-shadow) 8%, transparent), 0 2px 6px -2px color-mix(in oklab, var(--color-shadow) 8%, transparent);
+  --shadow-2: 0 1px 2px color-mix(in oklab, var(--color-shadow) 6%, transparent), 0 12px 28px -12px color-mix(in oklab, var(--color-shadow) 22%, transparent);
+  --shadow-plate: 0 2px 3px color-mix(in oklab, var(--color-shadow) 14%, transparent), 0 24px 48px -20px color-mix(in oklab, var(--color-shadow) 42%, transparent);
+  --shadow-plate-lift: 0 3px 5px color-mix(in oklab, var(--color-shadow) 14%, transparent), 0 32px 56px -22px color-mix(in oklab, var(--color-shadow) 50%, transparent);
+
+  /* The signboard plate: ink ground, paper lettering, a gilt pinstripe */
+  --plate-bg: var(--color-ink);
+  --plate-fg: var(--color-paper);
+  --plate-line: var(--color-gilt);
+  --plate-sheen: color-mix(in oklab, var(--color-paper) 16%, transparent);
+
+  /* Motion */
+  --dur-instant: 100ms;
+  --dur-short: 160ms;
+  --dur-medium: 280ms;
+  --dur-long: 560ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --color-paper: #090F1C;
+    --color-paper-2: #111826;
+    --color-paper-3: #192231;
+    --color-ink: #F4F0E7;
+    --color-ink-2: #D2CDC4;
+    --color-muted: #A39E95;
+    --color-rule: #29313D;
+    --color-rule-2: #5C6470;
+    --color-enamel: #7AACF6;
+    --color-enamel-deep: #AFCDF9;
+    --color-enamel-tint: #162C55;
+    --color-on-enamel: #090F1C;
+    --color-gilt: #E7B551;
+    --color-on-gilt: #090F1C;
+    --color-positive: #70CCAE;
+    --color-caution: #EBB25F;
+    --color-critical: #F47C6E;
+    --color-focus: #8BB9FD;
+    --color-shadow: #02050C;
+    --surface-ground: var(--color-paper);
+    --surface-raised: var(--color-paper-2);
+    --surface-sunk: var(--color-paper-3);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-paper: #090F1C;
+  --color-paper-2: #111826;
+  --color-paper-3: #192231;
+  --color-ink: #F4F0E7;
+  --color-ink-2: #D2CDC4;
+  --color-muted: #A39E95;
+  --color-rule: #29313D;
+  --color-rule-2: #5C6470;
+  --color-enamel: #7AACF6;
+  --color-enamel-deep: #AFCDF9;
+  --color-enamel-tint: #162C55;
+  --color-on-enamel: #090F1C;
+  --color-gilt: #E7B551;
+  --color-on-gilt: #090F1C;
+  --color-positive: #70CCAE;
+  --color-caution: #EBB25F;
+  --color-critical: #F47C6E;
+  --color-focus: #8BB9FD;
+  --color-shadow: #02050C;
+  --surface-ground: var(--color-paper);
+  --surface-raised: var(--color-paper-2);
+  --surface-sunk: var(--color-paper-3);
+}
+
+@media (max-width: 60rem) {
+  :root {
+    --text-display-xl: 3.75rem;
+    --text-display-l: 2.5rem;
+    --text-display-m: 2rem;
+    --gutter: var(--space-6);
+  }
+}
+@media (max-width: 40rem) {
+  :root {
+    --text-display-xl: 2.75rem;
+    --text-display-l: 2.25rem;
+    --text-heading: 1.5rem;
+    --text-standfirst: 1.1875rem;
+    --gutter: var(--space-4);
+  }
+}

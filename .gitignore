@@ -1,27 +1,26 @@
-*.log
-.DS_Store
+# Secrets and local config
 .env
-.env.backup
-.env.production
-.phpactor.json
-.phpunit.result.cache
-/.codex
-/.cursor/
-/.idea
-/.nova
-/.phpunit.cache
-/.vscode
-/.zed
-/auth.json
-/node_modules
-/public/build
-/public/fonts-manifest.dev.json
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
-_ide_helper.php
-Homestead.json
-Homestead.yaml
-Thumbs.db
+.env.*
+!.env.example
+backend/src/main/resources/application-local.properties
+
+# Uploaded files
+uploads/
+backend/uploads/
+
+# Build output
+backend/target/
+frontend/node_modules/
+frontend/dist/
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Eclipse
+.classpath
+.project
+.settings/
+bin/
