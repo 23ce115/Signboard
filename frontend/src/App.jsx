@@ -6,6 +6,7 @@ import CreatePage from './pages/CreatePage.jsx'
 import SitePage from './pages/SitePage.jsx'
 import EditorPage from './pages/EditorPage.jsx'
 import PublicSitePage from './pages/PublicSitePage.jsx'
+import PreviewPage from './pages/PreviewPage.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Wordmark from './components/Wordmark.jsx'
 import Icon from './components/Icon.jsx'
@@ -91,6 +92,7 @@ export default function App() {
     <Routes>
       {/* Public pages have no builder chrome. */}
       <Route path="/s/:slug" element={<PublicSitePage />} />
+      <Route path="/sites/:id/preview" element={<PreviewPage />} />
 
       <Route element={<BuilderLayout />}>
         <Route index element={<HomePage />} />

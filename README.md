@@ -6,9 +6,9 @@ researches the business, writes the site with Gemini, and publishes it at `/s/{s
 Stack: React 18 + Vite 5 + react-bootstrap (frontend), Spring Boot 3.5 on Java 21 (backend), MySQL 8.4 with Flyway,
 and Google Gemini called from the backend only.
 
-> **Status: Phase 2 of 5** — sources, uploads, and the AI build: menu photos read with Gemini vision, web research
-> with Google Search, facts and menu extracted as JSON and verified in code, conflict questions, and AI wording.
-> The builder screens use the v4 design (light and dark themes). Site design and the public page come in Phase 3.
+> **Status: Phase 3 of 5** — sources, uploads, the AI build (vision, web research, verified facts, conflict
+> questions, wording), and now the design and the public page: seven hand-built looks, picked by Gemini and checked
+> in code, rendered at `/s/{slug}` and in the owner's preview. The live editor comes in Phase 4.
 > The full README (tunnels, usage) is completed in Phase 5.
 
 ## Requirements
@@ -44,7 +44,17 @@ and Google Gemini called from the backend only.
 
 ## Gemini
 Get a key at https://aistudio.google.com/apikey and put it in `.env` as `GEMINI_API_KEY`.
-`GEMINI_MODEL` defaults to `gemini-flash-latest`, an alias Google keeps pointed at the current Flash model. Set a specific model name (for example `gemini-3.8-flash`) to pin it. The key is only used by the backend, sent in the `x-goog-api-key` header.
+`GEMINI_MODEL` defaults to `gemini-flash-latest`, an alias Google keeps pointed at the current Flash model. Set a specific model name to pin it. The key is only used by the backend, sent in the `x-goog-api-key` header.
+
+Free keys have small per-model quotas, so a build spreads its calls:
+- `GEMINI_MODEL` reads menu photos and does the web research.
+- `GEMINI_MODEL_LIGHT` (default `gemini-flash-lite-latest`) extracts facts, writes the wording and picks the design.
+  Each model has its own free quota. If the light model is not available to your key, the main model is used.
+- `GEMINI_MIN_GAP_MS` (default 2000) spaces calls out to stay under the requests-per-minute limit.
+- `GEMINI_TIMEOUT_SECONDS` (default 240) is how long one answer may take.
+- On HTTP 429 the backend waits as long as Gemini asks (up to a minute) and retries. A used-up **daily** quota is not
+  retried. Web research and menu photos are then skipped with a warning and the build carries on with your own
+  sources; menu photos that were skipped are read on the next build.
 
 ## How a build works (Phase 2)
 `POST /api/sites/{id}/build` starts a background build; the Confirm step polls `GET /api/sites/{id}` and shows
@@ -59,6 +69,39 @@ Get a key at https://aistudio.google.com/apikey and put it in `.env` as `GEMINI_
    and are remembered on the next build.
 6. **Write the wording** (headline, about, section headings). Code removes any phone, email, link or price from the
    AI's text and puts back the exact business name you typed.
+
+7. **Pick the design.** Gemini looks at the business and up to 12 of its photos and picks from fixed options only
+   (see below). If Gemini is unavailable, code picks a look from the business type, so the build still finishes.
+
+## Design and the public page (Phase 3)
+The looks are Signboard's own design system, built by hand from the design skills (Hallmark, design-taste-frontend,
+impeccable, frontend-design, unslop-anything, emil, gsap). Each look is adapted from a Hallmark theme:
+
+| Look | For | From Hallmark |
+| --- | --- | --- |
+| Garden | bakeries, tea and sweet shops, grocers, florists | Garden |
+| Cellar | restaurants, cafes, bars, dessert places | Spore |
+| Stall | street food, chaat, juice, snack counters | Halftone |
+| Notice board | services, repairs, tuition, offices (the default) | Ink |
+| Clinic | doctors, dentists, pharmacies, wellness | Dose |
+| Atelier | salons, boutiques, tailors, studios | Studio |
+| Workshop | hardware, garages, trades, gyms | Formwork |
+
+- **Gemini only picks**: the look, one of its three accent colours, one of two display fonts, the hero style
+  (`overlay`, `split`, `center`), the gallery layout (`grid`, `strip`, `mosaic`), the corner radius, the cover and about
+  photos, the photo order and the section order. The rulebook is in `build/Prompts.java` (`designSystem()`).
+- **Code checks everything** (`design/DesignValidator.java`): whitelists, photo ids that really belong to the site,
+  a photo hero only when there is a photo, hex colours, and WCAG contrast (4.5:1 for text, 3:1 for focus rings) with
+  safe fallbacks. The frontend checks again (`frontend/src/site/looks.js`), so a bad answer can never break a page.
+- **Wording rules** from the skills are in the copy prompt and checked in code (`build/CopyRules.java`): no
+  "welcome to", "nestled", "hidden gem" and similar phrases, no exclamation marks or em dashes, short headlines.
+  If Gemini breaks them, it is asked once more.
+- **Pages**: `GET /api/public/{slug}` (published sites only, no login), `GET /api/sites/{id}/preview` (the owner's
+  preview, drafts too), `POST /api/sites/{id}/publish`, `POST /api/sites/{id}/unpublish`, and
+  `POST /api/sites/{id}/redesign` (Redesign with AI: a new look, same words and facts).
+- In the builder, the Confirm step has **Preview your site**. The preview bar can try any look (only you see it),
+  redesign with AI, and publish. Published sites are at `/s/{slug}`; empty sections are hidden, the address opens
+  Google Maps, the phone is `tel:` and the email is `mailto:`.
 
 ## Tests
 ```powershell

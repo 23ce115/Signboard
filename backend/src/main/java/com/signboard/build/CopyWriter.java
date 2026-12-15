@@ -11,6 +11,8 @@ import java.util.*;
 @Component
 public class CopyWriter {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(CopyWriter.class);
+
     static final Map<String, Integer> MAX = Map.of(
             "heroHeadline", 80, "heroSubheadline", 180, "aboutHeading", 50, "aboutText", 900,
             "menuTitle", 30, "contactHeading", 30, "galleryHeading", 40, "teamHeading", 40);
@@ -31,13 +33,28 @@ public class CopyWriter {
      */
     public Map<String, String> write(String exactName, Map<String, Object> context, List<String> fields,
                                      Collection<String> otherNames) {
-        JsonNode json = gemini.generateJson(GeminiRequest.of(Prompts.copy(context))
+        Map<String, String> out = ask(Prompts.copy(context), exactName, context, fields, otherNames);
+        // The design skills' writing rules, checked in code. One more try if the answer broke them.
+        List<String> problems = CopyRules.violations(out, exactName);
+        if (!problems.isEmpty()) {
+            log.info("Copy broke {} rule(s), asking again: {}", problems.size(), problems);
+            Map<String, String> second = ask(Prompts.copyRetry(context, problems), exactName, context, fields, otherNames);
+            if (CopyRules.violations(second, exactName).size() < problems.size()) out = second;
+        }
+        return out;
+    }
+
+    private Map<String, String> ask(String prompt, String exactName, Map<String, Object> context, List<String> fields,
+                                    Collection<String> otherNames) {
+        JsonNode json = gemini.generateJson(GeminiRequest.of(prompt)
                 .system(Prompts.COPY_SYSTEM)
                 .json(Prompts.copySchema(fields))
-                .temperature(0.7));
+                .temperature(0.7)
+                .light());
         Map<String, String> out = new LinkedHashMap<>();
         for (String f : fields) {
-            String clean = CopySanitizer.clean(json.path(f).asText(""), MAX.getOrDefault(f, 200), exactName, otherNames);
+            String raw = CopyRules.tidy(json.path(f).asText(""), exactName);
+            String clean = CopySanitizer.clean(raw, MAX.getOrDefault(f, 200), exactName, otherNames);
             if (clean.isBlank()) clean = fallback(f, exactName, context);
             out.put(f, clean);
         }

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.signboard.common.ApiException;
 import com.signboard.conflict.Conflict;
 import com.signboard.conflict.ConflictRepository;
+import com.signboard.design.PhotoThumbs;
 import com.signboard.gemini.GeminiClient;
 import com.signboard.gemini.GeminiException;
 import com.signboard.gemini.GeminiRequest;
@@ -38,8 +39,7 @@ import java.util.concurrent.RejectedExecutionException;
 /**
  * The build pipeline, one step at a time:
  * read menu files (vision) → read links → web research (Google Search) → extract facts and menu (JSON)
- * → detect conflicts (ask the owner if any) → assemble facts in code → write wording.
- * Design is picked in Phase 3.
+ * → detect conflicts (ask the owner if any) → assemble facts in code → write wording → pick the design.
  *
  * Golden rule: contact details and menu items are copied by code from sources and verified against
  * the source text; the AI only writes wording.
@@ -55,7 +55,8 @@ public class BuildService {
             new String[]{"research", "Research the web"},
             new String[]{"extract", "Extract facts and menu"},
             new String[]{"conflicts", "Check for disagreements"},
-            new String[]{"copy", "Write the wording"});
+            new String[]{"copy", "Write the wording"},
+            new String[]{"design", "Pick the design"});
 
     enum Mode { FULL, RESUME }
 
@@ -69,12 +70,13 @@ public class BuildService {
     private final LinkReader linkReader;
     private final StorageService storage;
     private final CopyWriter copyWriter;
+    private final DesignService designs;
     private final TaskExecutor executor;
     private final TransactionTemplate tx;
 
     public BuildService(ContentStore store, SiteService siteService, SiteRepository siteRepo,
                         ConflictRepository conflicts, GeminiClient gemini, LinkReader linkReader,
-                        StorageService storage, CopyWriter copyWriter,
+                        StorageService storage, CopyWriter copyWriter, DesignService designs,
                         @Qualifier("buildExecutor") TaskExecutor executor, TransactionTemplate tx) {
         this.store = store;
         this.siteService = siteService;
@@ -84,6 +86,7 @@ public class BuildService {
         this.linkReader = linkReader;
         this.storage = storage;
         this.copyWriter = copyWriter;
+        this.designs = designs;
         this.executor = executor;
         this.tx = tx;
     }
@@ -129,6 +132,18 @@ public class BuildService {
             return identity;
         });
         launch(siteId, Boolean.TRUE.equals(identityChanged) ? Mode.FULL : Mode.RESUME);
+        return siteService.get(siteId);
+    }
+
+    /** Redesign with AI: a new look for a built site, keeping its wording and facts. Runs while the owner waits. */
+    public SiteResponse redesign(long siteId) {
+        Map<String, Object> content = store.content(siteId);
+        if (running.contains(siteId)) throw new ApiException(HttpStatus.CONFLICT, "This site is still building. Wait for it to finish.");
+        if (!(content.get("copy") instanceof Map<?, ?>)) throw ApiException.badRequest("Build the site before choosing a design.");
+        gemini.checkConfigured();
+        String current = content.get("design") instanceof Map<?, ?> d ? (String) d.get("look") : null;
+        Map<String, Object> design = designs.pick(siteId, current, true);
+        store.update(siteId, c -> c.put("design", design));
         return siteService.get(siteId);
     }
 
@@ -191,8 +206,26 @@ public class BuildService {
                 continue;
             }
             String mime = kind.contentType.split(";")[0];
-            String text = gemini.generate(GeminiRequest.of(Prompts.MENU_VISION).inline(mime, Files.readAllBytes(path))
-                    .temperature(0)).text().strip();
+            byte[] data = Files.readAllBytes(path);
+            // Phone photos are often 5 to 10 MB; a 2048px copy keeps every price readable and uploads far faster.
+            if (kind.isImage() && data.length > 1_500_000) {
+                PhotoThumbs.Thumb small = PhotoThumbs.thumb(path, 2048);
+                if (small != null && small.data().length < data.length) {
+                    mime = small.mimeType();
+                    data = small.data();
+                }
+            }
+            String text;
+            try {
+                text = gemini.generate(GeminiRequest.of(Prompts.MENU_VISION).inline(mime, data)
+                        .temperature(0)).text().strip();
+            } catch (GeminiException e) {
+                if (!e.isQuota()) throw e;
+                // Out of quota: keep going with the other sources; this file is read on the next build.
+                store.saveSource(s.getId(), SourceStatus.pending, null);
+                warnings.add("“" + s.getLabel() + "” was not read: " + e.getMessage());
+                continue;
+            }
             if (text.equals("NOT_A_MENU") || text.equals("UNREADABLE")) {
                 store.saveSource(s.getId(), SourceStatus.failed, null);
                 warnings.add("“" + s.getLabel() + "” " + (text.equals("NOT_A_MENU")
@@ -232,17 +265,31 @@ public class BuildService {
         } else {
             step(siteId, "research", "running", "Searching Google for " + name + ", " + city);
             List<String> linkUrls = links.stream().map(Source::getLabel).toList();
-            GeminiResponse res = gemini.generate(GeminiRequest.of(Prompts.research(name, city, linkUrls, identity))
-                    .googleSearch().temperature(0.1));
-            boolean notFound = res.text().strip().toUpperCase(Locale.ROOT).startsWith("NOT FOUND");
-            research = new LinkedHashMap<>();
-            research.put("text", notFound ? "" : res.text());
-            research.put("sources", res.webSources().stream().map(w -> Map.of("title", w.title(), "uri", w.uri())).toList());
-            if (notFound) warnings.add("Web research could not find this business online, so only your own sources were used.");
-            Map<String, Object> researchFinal = research;
-            store.update(siteId, c -> c.put("research", researchFinal));
-            step(siteId, "research", "done", notFound ? "Nothing found online"
-                    : "Found " + res.webSources().size() + " web source" + (res.webSources().size() == 1 ? "" : "s"));
+            GeminiResponse res;
+            try {
+                res = gemini.generate(GeminiRequest.of(Prompts.research(name, city, linkUrls, identity))
+                        .googleSearch().temperature(0.1));
+            } catch (GeminiException e) {
+                // Google Search grounding has the smallest free quota. The site can still be built from the
+                // owner's own sources, so the build carries on with a clear warning instead of stopping.
+                if (!e.isQuota()) throw e;
+                res = null;
+                warnings.add("Web research was skipped: " + e.getMessage()
+                        + " The site was built from your own notes, links and files.");
+            }
+            if (res == null) {
+                step(siteId, "research", "skipped", "Skipped: Gemini's free quota for web search ran out");
+            } else {
+                boolean notFound = res.text().strip().toUpperCase(Locale.ROOT).startsWith("NOT FOUND");
+                research = new LinkedHashMap<>();
+                research.put("text", notFound ? "" : res.text());
+                research.put("sources", res.webSources().stream().map(w -> Map.of("title", w.title(), "uri", w.uri())).toList());
+                if (notFound) warnings.add("Web research could not find this business online, so only your own sources were used.");
+                Map<String, Object> researchFinal = research;
+                store.update(siteId, c -> c.put("research", researchFinal));
+                step(siteId, "research", "done", notFound ? "Nothing found online"
+                        : "Found " + res.webSources().size() + " web source" + (res.webSources().size() == 1 ? "" : "s"));
+            }
         }
 
         // 4. Extract facts and menu as JSON, then verify every value against its source text.
@@ -254,7 +301,7 @@ public class BuildService {
             warnings.add("There was nothing to read yet. Add notes, links or files for a richer site.");
         } else {
             JsonNode json = gemini.generateJson(GeminiRequest.of(Prompts.extract(name, city, corpus.render()))
-                    .system(Prompts.EXTRACT_SYSTEM).json(Prompts.EXTRACT_SCHEMA).temperature(0));
+                    .system(Prompts.EXTRACT_SYSTEM).json(Prompts.EXTRACT_SCHEMA).temperature(0).light());
             extraction = Extraction.verify(json, corpus, name, links.stream().map(Source::getLabel).toList(), warnings);
         }
         store.update(siteId, c -> {
@@ -331,6 +378,13 @@ public class BuildService {
             c.put("copy", copy);
             c.put("businessType", extraction.getOrDefault("businessType", ""));
         });
+
+        // 7. Design: Gemini picks from the fixed looks, code validates. Never fails the build.
+        step(siteId, "design", "running", null);
+        Map<String, Object> design = designs.pick(siteId, null, false);
+        store.update(siteId, c -> c.put("design", design));
+        step(siteId, "design", "done", design.get("lookLabel") + " look"
+                + ("fallback".equals(design.get("source")) ? ", chosen by code because the AI was unavailable" : ""));
         setState(siteId, "ready", null);
     }
 

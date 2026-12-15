@@ -40,6 +40,8 @@ public class GeminiClient {
         this.props = props;
         this.mapper = mapper;
         HttpClient jdk = HttpClient.newBuilder()
+                // HTTP/1.1: large request bodies (menu photos, PDFs) can stall on the JDK's HTTP/2 flow control.
+                .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(15))
                 .proxy(ProxySelector.getDefault())
                 .build();
@@ -67,8 +69,22 @@ public class GeminiClient {
         }
     }
 
+    private final Object gapLock = new Object();
+    private long lastCall;
+
+    /** Free keys allow only a few requests a minute; calls are spaced at least minGapMillis apart. */
+    private void waitForGap() {
+        if (props.minGapMillis() <= 0) return;
+        synchronized (gapLock) {
+            long wait = lastCall + props.minGapMillis() - System.currentTimeMillis();
+            if (wait > 0) sleep(wait);
+            lastCall = System.currentTimeMillis();
+        }
+    }
+
     public GeminiResponse generate(GeminiRequest request) {
         checkConfigured();
+        String model = request.light ? props.modelLight() : props.model();
         byte[] body;
         try {
             body = mapper.writeValueAsBytes(request.body());
@@ -78,8 +94,9 @@ public class GeminiClient {
         int attempts = props.maxRetries() + 1;
         for (int attempt = 1; ; attempt++) {
             try {
+                waitForGap();
                 String raw = http.post()
-                        .uri("/models/{model}:generateContent", props.model())
+                        .uri("/models/{model}:generateContent", model)
                         .header("x-goog-api-key", props.apiKey())
                         .contentType(MediaType.APPLICATION_JSON)
                         .contentLength(body.length)
@@ -90,14 +107,21 @@ public class GeminiClient {
             } catch (RestClientResponseException e) {
                 HttpStatusCode status = e.getStatusCode();
                 String err = e.getResponseBodyAsString();
-                boolean retryable = status.value() == 429 || status.value() == 500 || status.value() == 503;
+                if (status.value() == 404 && !model.equals(props.model())) {
+                    log.warn("Light model {} not found; using {} instead", model, props.model());
+                    model = props.model();
+                    continue;
+                }
+                boolean daily = status.value() == 429 && isDailyQuota(err);
+                boolean retryable = !daily && (status.value() == 429 || status.value() == 500 || status.value() == 503);
                 if (retryable && attempt < attempts) {
-                    long wait = retryDelayMillis(err, attempt);
+                    long wait = retryDelayMillis(err, e.getResponseHeaders() == null ? null
+                            : e.getResponseHeaders().getFirst("Retry-After"), attempt);
                     log.warn("Gemini returned {} (attempt {}/{}), retrying in {} ms", status.value(), attempt, attempts, wait);
                     sleep(wait);
                     continue;
                 }
-                throw friendly(status.value(), err);
+                throw friendly(status.value(), err, model, daily);
             } catch (ResourceAccessException e) {
                 if (attempt < attempts && !(e.getCause() instanceof java.net.http.HttpTimeoutException)) {
                     sleep(1500L * attempt);
@@ -172,30 +196,46 @@ public class GeminiClient {
         return new GeminiResponse(text.toString(), sources);
     }
 
-    private long retryDelayMillis(String errorBody, int attempt) {
+    /**
+     * How long to wait before retrying: Gemini's own retryDelay, else the Retry-After header, else exponential
+     * backoff. Capped at a minute so a build never hangs for long.
+     */
+    static long retryDelayMillis(String errorBody, String retryAfter, int attempt) {
         Matcher m = RETRY_DELAY.matcher(errorBody == null ? "" : errorBody);
-        if (m.find()) return Math.min(Long.parseLong(m.group(1)) * 1000 + 250, 30_000);
-        return Math.min(2000L * (1L << (attempt - 1)), 16_000);
+        if (m.find()) return Math.min(Long.parseLong(m.group(1)) * 1000 + 500, 60_000);
+        if (retryAfter != null && retryAfter.strip().matches("\\d+")) {
+            return Math.min(Long.parseLong(retryAfter.strip()) * 1000 + 500, 60_000);
+        }
+        return Math.min(4000L * (1L << (attempt - 1)), 32_000);
     }
 
-    private GeminiException friendly(int status, String body) {
+    /** A per-day quota will not come back by waiting a minute, so it is not retried. */
+    static boolean isDailyQuota(String errorBody) {
+        String b = errorBody == null ? "" : errorBody;
+        return b.contains("PerDay") || b.toLowerCase(java.util.Locale.ROOT).contains("per day");
+    }
+
+    private GeminiException friendly(int status, String body, String model, boolean daily) {
         String msg = "";
         try {
             msg = mapper.readTree(body).path("error").path("message").asText("");
         } catch (Exception ignored) {
             // not JSON
         }
-        log.warn("Gemini error {}: {}", status, msg);
+        log.warn("Gemini error {} from {}: {}", status, model, msg);
         return switch (status) {
-            case 429 -> new GeminiException("Gemini is busy or your free quota is used up (HTTP 429). "
-                    + "Wait a minute and press Build again.");
+            case 429 -> new GeminiException(daily
+                    ? "The free daily Gemini quota for " + model + " is used up (HTTP 429). It resets at midnight "
+                    + "Pacific time (1:30 pm in India). Press Build again after that, or use a key with billing turned on."
+                    : "Gemini's free rate limit was reached for " + model + " (HTTP 429), even after waiting. "
+                    + "Wait a minute and press Build again.", null, true);
             case 400 -> msg.toLowerCase(java.util.Locale.ROOT).contains("api key")
                     ? new GeminiException("Gemini rejected the API key (" + msg + "). Check GEMINI_API_KEY in your .env file.")
                     : new GeminiException("Gemini could not process the request: " + msg);
             case 401, 403 -> new GeminiException("Gemini rejected the API key (HTTP " + status
                     + (msg.isBlank() ? "" : ": " + msg) + "). Check that GEMINI_API_KEY is correct and that the "
                     + "Generative Language API is enabled for it.");
-            case 404 -> new GeminiException("Gemini model \"" + props.model() + "\" was not found. Set GEMINI_MODEL in .env "
+            case 404 -> new GeminiException("Gemini model \"" + model + "\" was not found. Set GEMINI_MODEL (or GEMINI_MODEL_LIGHT) in .env "
                     + "to a current model (gemini-flash-latest always works) and restart the backend.");
             default -> new GeminiException("Gemini had a problem (HTTP " + status + "). Please try again in a moment.");
         };
