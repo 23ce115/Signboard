@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Routes, Route, Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Container, Nav, Navbar } from 'react-bootstrap'
 import HomePage from './pages/HomePage.jsx'
@@ -11,6 +11,7 @@ import NotFound from './pages/NotFound.jsx'
 import Wordmark from './components/Wordmark.jsx'
 import Icon from './components/Icon.jsx'
 import { prefersReducedMotion } from './ui.js'
+import { useReveals } from './motion/reveal.js'
 
 function currentTheme() {
   const set = document.documentElement.dataset.theme
@@ -56,6 +57,8 @@ function ThemeSwitch() {
 function BuilderLayout() {
   const { pathname } = useLocation()
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  const mainRef = useRef(null)
+  useReveals(mainRef)
 
   return (
     <>
@@ -72,7 +75,7 @@ function BuilderLayout() {
           </Navbar.Collapse>
         </Container>
       </Navbar>
-      <main className="sb-main">
+      <main className="sb-main" ref={mainRef}>
         <Container key={pathname.split('/').slice(0, 3).join('/')} className="sb-enter">
           <Outlet />
         </Container>

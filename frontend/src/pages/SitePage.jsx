@@ -9,6 +9,7 @@ import { ROLES, ROLE_KEYS, isImageName } from '../uploads.js'
 import { timeAgo } from '../ui.js'
 import ConfirmStep from './ConfirmStep.jsx'
 import Icon from '../components/Icon.jsx'
+import Magnet from '../motion/Magnet.jsx'
 
 const STEPS = [
   { key: 'sources', label: 'Sources' },
@@ -40,6 +41,9 @@ export default function SitePage() {
   const [error, setError] = useState(null)
   const [notice, setNotice] = useState(location.state?.notice || null)
   const [copied, setCopied] = useState(false)
+  // Where the last step change came from, so the new step can open out from that tab.
+  const [origin, setOrigin] = useState(null)
+  const pageRef = useRef(null)
 
   const load = useCallback(() => {
     setError(null)
@@ -68,7 +72,7 @@ export default function SitePage() {
   }
 
   return (
-    <div className="sb-page">
+    <div className="sb-page" ref={pageRef}>
       <header className="sb-site-head">
         <div className="sb-site-title">
           <h1 className="sb-display-l">{site.businessName}</h1>
@@ -97,16 +101,29 @@ export default function SitePage() {
         </Notice>
       )}
 
-      <Stepper step={step} onPick={(key) => navigate(`/sites/${id}/${key}`)} site={site} />
+      <Stepper step={step} site={site} onPick={(key, e) => {
+        const page = pageRef.current?.getBoundingClientRect()
+        const r = e?.currentTarget?.getBoundingClientRect()
+        if (page && r) setOrigin(Math.round(r.left + r.width / 2 - page.left))
+        navigate(`/sites/${id}/${key}`)
+      }} />
 
-      <div key={step} className="sb-enter">
+      <div key={step} className={origin === null ? 'sb-enter' : 'sb-wipe'} style={origin === null ? undefined : { '--ox': `${origin}px` }}>
       {step === 'sources' && (
         <>
           <SourcesStep site={site} onChanged={setSite} reload={load} />
           <div className="sb-step-foot">
-            <button type="button" className="btn btn-sb" onClick={() => navigate(`/sites/${id}/confirm`)}>
-              <span>Continue to build</span><Icon name="arrowRight" className="sb-nudge" />
-            </button>
+            <Magnet padding={60} magnetStrength={3} maxOffset={10}>
+              <button type="button" className="btn btn-sb" onClick={(e) => {
+                const page = pageRef.current?.getBoundingClientRect()
+                const nav = pageRef.current?.querySelector('.sb-stepper button:nth-child(2)')?.getBoundingClientRect()
+                if (page && nav) setOrigin(Math.round(nav.left + nav.width / 2 - page.left))
+                navigate(`/sites/${id}/confirm`)
+                window.scrollTo({ top: 0 })
+              }}>
+                <span>Continue to build</span><Icon name="arrowRight" className="sb-nudge" />
+              </button>
+            </Magnet>
           </div>
         </>
       )}
@@ -143,7 +160,7 @@ function Stepper({ step, onPick, site }) {
       {STEPS.map((s, i) => (
         <button key={s.key} type="button" className={s.key === step ? 'is-active' : ''}
           aria-current={s.key === step ? 'step' : undefined}
-          onClick={() => onPick(s.key)}>
+          onClick={(e) => onPick(s.key, e)}>
           <span className="sb-stepper-n">{i + 1}</span>
           <span>{s.label}</span>
           {s.phase && <span className="sb-stepper-note"><Icon name="lock" size={14} />Later</span>}

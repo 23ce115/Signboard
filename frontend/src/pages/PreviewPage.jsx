@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api.js'
 import PublicSite from '../site/PublicSite.jsx'
 import { LOOKS, LOOK_IDS } from '../site/looks.js'
@@ -15,7 +15,9 @@ export default function PreviewPage() {
   const [status, setStatus] = useState(null)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(null)
-  const [tryLook, setTryLook] = useState('')
+  const [params] = useSearchParams()
+  // The look drum on the Confirm step links here with ?look= to open the preview in that look.
+  const [tryLook, setTryLook] = useState(() => (LOOK_IDS.includes(params.get('look')) ? params.get('look') : ''))
 
   const load = () => {
     setError(null)

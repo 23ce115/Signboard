@@ -7,6 +7,7 @@ import UploadPicker from '../components/UploadPicker.jsx'
 import { ErrorAlert } from '../components/Status.jsx'
 import { ROLES, ROLE_KEYS } from '../uploads.js'
 import { previewSlug } from '../ui.js'
+import Magnet from '../motion/Magnet.jsx'
 import Icon from '../components/Icon.jsx'
 import SignPlate from '../components/SignPlate.jsx'
 
@@ -14,7 +15,7 @@ const EMPTY = { businessName: '', city: '', links: '', notes: '' }
 
 function Section({ n, title, sub, children }) {
   return (
-    <section className="sb-form-section sb-card">
+    <section className="sb-form-section sb-card sb-reveal-up">
       <div className="sb-section-head">
         <span className="sb-section-n">{n}</span>
         <div><h2 className="sb-heading">{title}</h2><p className="sb-body-s sb-muted">{sub}</p></div>
@@ -139,7 +140,9 @@ export default function CreatePage() {
                 <p className="sb-caption">Step {busy.step} of {busy.total}</p>
               </div>
             ) : (
-              <button type="submit" className="btn btn-sb w-100" disabled={disabled}><Icon name="brush" /><span>Create site</span></button>
+              <Magnet padding={50} magnetStrength={4} maxOffset={8} style={{ display: 'block' }}>
+                <button type="submit" className="btn btn-sb btn-lg w-100" disabled={disabled}><Icon name="brush" /><span>Create site</span></button>
+              </Magnet>
             )}
             <p className="sb-body-s"><mark className="sb-mark">Nothing is published until you say so.</mark></p>
           </aside>

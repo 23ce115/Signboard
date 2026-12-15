@@ -157,3 +157,30 @@
     --gutter: var(--space-4);
   }
 }
+
+/* Night: the street after dark (v5 motion layer). Fixed in both themes, so the hero, the finale and
+   the build view always glow. */
+:root {
+  --night: #070C17;
+  --night-2: #0E1628;
+  --night-3: #151F35;
+  --night-fg: #F4F0E7;
+  --night-soft: #C9CEDA;
+  --night-ink-2: #D9D4C9;
+  --night-muted: #A9B1C2;
+  --night-rule: #24304A;
+  --night-rule-2: #3A4866;
+  --night-dim: #2E3A55;
+  --night-hanger: #5C6680;
+  --night-plate: #0D1626;
+  --night-enamel: #7AACF6;
+  --night-positive: #8FD3A6;
+  --gilt-lit: #E7B551;
+  --gilt-lit-hi: #F2CB78;
+  --gilt-deep: #C08A22;
+  --enamel-lit: #194CB1;
+  --cream-plate: #F4EEDD;
+  --mask-solid: #000000;
+  --night-shadow: #02050C;
+  --night-sheen: #FFFFFF;
+}

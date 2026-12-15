@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { api } from '../api.js'
 import { LOOKS } from '../site/looks.js'
 import { ErrorAlert, Notice } from '../components/Status.jsx'
 import Icon from '../components/Icon.jsx'
+import BuildSwarm from '../motion/BuildSwarm.jsx'
+import LookCarousel from '../motion/LookCarousel.jsx'
+import Magnet from '../motion/Magnet.jsx'
+import { warp } from '../motion/hyperspace.js'
 
 const FIELD = {
   identity: { label: 'Business', question: 'More than one business has this name. Which one is yours?', blank: 'None of these is mine' },
@@ -31,11 +34,17 @@ export default function ConfirmStep({ site, onChanged, reload }) {
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState(null)
 
-  const start = async () => {
+  const start = async (e) => {
     setStarting(true)
     setError(null)
     try {
-      onChanged(await api.build(site.id))
+      // The jump to light speed plays while the request goes out; the swarm is waiting on the other side.
+      const r = e?.currentTarget?.getBoundingClientRect?.()
+      const [updated] = await Promise.all([
+        api.build(site.id),
+        warp(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : {}),
+      ])
+      onChanged(updated)
     } catch (err) {
       setError(err)
     } finally {
@@ -57,7 +66,7 @@ export default function ConfirmStep({ site, onChanged, reload }) {
       </div>
       <div className="col-lg-8">
         <ErrorAlert error={error} onClose={() => setError(null)} />
-        {state === 'running' && <RunningPanel build={build} />}
+        {state === 'running' && <BuildSwarm site={site} build={build} />}
         {state === 'failed' && (
           <section className="sb-form-section">
             <h2 className="sb-display-m">The build stopped</h2>
@@ -94,9 +103,11 @@ function ReadyToBuild({ site, onStart, starting, error }) {
         </p>
         <ErrorAlert error={error} />
         <div className="sb-actions">
-          <button type="button" className="btn btn-sb" onClick={onStart} disabled={starting}>
-            <Icon name="brush" /><span>{starting ? 'Starting' : 'Build my site'}</span>
-          </button>
+          <Magnet padding={60} magnetStrength={3} maxOffset={10}>
+            <button type="button" className="btn btn-sb btn-lg" onClick={onStart} disabled={starting}>
+              <Icon name="brush" /><span>{starting ? 'Starting' : 'Build my site'}</span>
+            </button>
+          </Magnet>
           <span className="sb-caption">Usually takes under a minute.</span>
         </div>
       </div>
@@ -151,17 +162,6 @@ function BuildTimeline({ build }) {
   )
 }
 
-function RunningPanel({ build }) {
-  const current = (build.steps || []).find((s) => s.state === 'running')
-  return (
-    <section className="sb-form-section sb-painting" role="status">
-      <div className="sb-brushline" aria-hidden="true"><span /></div>
-      <h2 className="sb-display-m">{current ? current.label : 'Getting started'}</h2>
-      <p className="sb-standfirst">{current?.detail || 'This page updates by itself. You can leave it open.'}</p>
-    </section>
-  )
-}
-
 function SourceChips({ sources }) {
   if (!sources?.length) return null
   return (
@@ -197,7 +197,7 @@ function Questions({ site, onChanged }) {
       {open.map((c) => {
         const meta = FIELD[c.field] || { question: `Which ${c.field} is right?`, blank: 'Leave it blank' }
         return (
-          <div key={c.id} className="sb-question sb-card">
+          <div key={c.id} className="sb-question sb-card sb-reveal-up">
             <p className="sb-q" id={`q${c.id}`}>{meta.question}</p>
             <div role="radiogroup" aria-labelledby={`q${c.id}`} className="sb-options">
               {c.options.map((o) => (
@@ -255,7 +255,7 @@ function Results({ site }) {
         </div>
       </section>
 
-      <section className="sb-rule-section">
+      <section className="sb-rule-section sb-reveal-up">
         <h2 className="sb-heading">Facts on your site</h2>
         <p className="sb-body-s sb-muted">Copied from your sources by code. The AI never writes these.</p>
         <dl className="sb-facts">
@@ -289,7 +289,7 @@ function Results({ site }) {
         </dl>
       </section>
 
-      <section className="sb-rule-section">
+      <section className="sb-rule-section sb-reveal-up">
         <h2 className="sb-heading">{copy.menuTitle || 'Menu'}</h2>
         <p className="sb-body-s sb-muted">Items and prices exactly as your sources list them, tidied up.</p>
         {sections.length === 0 && <p className="file-row-empty">No menu or price list found. Upload one on the Sources step.</p>}
@@ -310,21 +310,20 @@ function Results({ site }) {
         ))}
       </section>
 
-      <section className="sb-rule-section">
+      <section className="sb-rule-section sb-reveal-up">
         <h2 className="sb-heading">Design</h2>
         {design ? (
           <p className="sb-body">
             {LOOKS[design.look]?.label || design.lookLabel} look{design.reason ? `. ${design.reason.replace(/\.$/, '')}.` : '.'}
+            {' '}Turn the drum to see the others.
           </p>
         ) : (
-          <p className="sb-body">A look is chosen when you open the preview. Build again to let the AI pick one.</p>
+          <p className="sb-body">A look is chosen when you open the preview. Turn the drum to try one now.</p>
         )}
-        <div className="sb-sitepreview-row mt-3">
-          <Link to={`/sites/${site.id}/preview`} className="btn btn-sb">Preview your site</Link>
-          {site.status === 'published' && (
-            <a href={site.publicPath} target="_blank" rel="noreferrer" className="btn btn-ghost">Open the public page</a>
-          )}
-        </div>
+        <LookCarousel siteId={site.id} current={design?.look} />
+        {site.status === 'published' && (
+          <a href={site.publicPath} target="_blank" rel="noreferrer" className="btn btn-ghost mt-3">Open the public page</a>
+        )}
         <p className="sb-caption mt-3">The live editor arrives in Phase 4. Your facts, wording and design are saved.</p>
       </section>
     </div>

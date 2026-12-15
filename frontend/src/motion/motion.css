@@ -1,0 +1,393 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Signboard (by request, the locked design system PDF, v5 motion layer) · redesign: full · motion: hero paint reveal, sign spin, flythrough, genie, warp, swarm, drum, dust · v2.1.0 */
+/* ==========================================================================
+   Motion layer (v5). Loaded after styles.css. Every effect here has a still
+   version under prefers-reduced-motion at the end of this file.
+   ========================================================================== */
+
+
+.btn-lg { min-height: 52px; padding-inline: var(--space-6); font-size: var(--text-body); }
+
+/* ---------- Night bands: full-bleed, dark in either theme ---------- */
+.sb-night {
+  position: relative;
+  isolation: isolate;
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  color: var(--night-muted);
+  background: var(--night);
+  --color-ink: var(--night-fg);
+  --color-ink-2: var(--night-ink-2);
+  --color-muted: var(--night-muted);
+  --color-rule: var(--night-rule);
+  --color-rule-2: var(--night-rule-2);
+  --surface-raised: var(--night-2);
+  --color-paper-2: var(--night-3);
+  --color-focus: var(--gilt-lit);
+}
+.sb-night h1, .sb-night h2 { color: var(--night-fg); text-wrap: balance; }
+.sb-night .btn-sb { color: var(--night-plate); background: var(--gilt-lit); border-color: var(--gilt-lit); }
+.sb-night .btn-sb:hover, .sb-night .btn-sb:active { color: var(--night-plate) !important; background: var(--gilt-lit-hi) !important; border-color: var(--gilt-lit-hi) !important; }
+.sb-night .btn-ghost { color: var(--night-fg); background: transparent; border-color: var(--night-rule-2); }
+.sb-night .btn-ghost:hover { color: var(--night-fg) !important; background: var(--night-3) !important; border-color: var(--night-fg) !important; }
+
+/* ---------- Hero ---------- */
+.sb-home .sb-hero {
+  margin-top: calc(var(--space-12) * -1);
+  min-height: min(92vh, 860px);
+  padding-block: var(--space-16) var(--space-24);
+  overflow: hidden;
+}
+/* A street lamp: warm light pooled on the sign side. */
+.sb-home .sb-hero::before {
+  content: '';
+  position: absolute;
+  inset: -20% -10% auto 45%;
+  height: 120%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--gilt-lit) 16%, transparent), color-mix(in oklab, var(--gilt-lit) 5%, transparent) 55%, transparent);
+  pointer-events: none;
+}
+.sb-home .sb-hero-head {
+  max-width: 11ch;
+  font-size: clamp(3.25rem, 8.4vw, 8.25rem);
+  line-height: 0.92;
+  letter-spacing: -0.025em;
+  color: var(--night-fg);
+}
+.sb-home .sb-hero-lede { color: var(--night-soft); max-width: 34ch; }
+.sb-hero-copy { position: relative; z-index: 2; pointer-events: none; }
+.sb-hero-copy a, .sb-hero-copy button { pointer-events: auto; }
+.sb-hero-hint {
+  margin: calc(var(--space-6) * -1) 0 0;
+  color: var(--gilt-lit);
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  animation: sb-rise 600ms var(--ease-out) 1.4s both;
+}
+@media (hover: none) { .sb-hero-hint { display: none; } }
+
+.sb-reveal-canvas { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+
+/* The sign in the night hero is cream, lettered in ink, so it reads as lit by the lamp. */
+.sb-home .sb-hero-sign { z-index: 4; }
+.sb-home .sb-hero-sign .sb-plate {
+  --plate-bg: var(--cream-plate);
+  --plate-fg: var(--night-plate);
+  --plate-line: var(--gilt-deep);
+  --plate-sheen: color-mix(in oklab, var(--night-sheen) 55%, transparent);
+  box-shadow: 0 2px 3px color-mix(in oklab, var(--night-shadow) 40%, transparent), 0 40px 80px -30px color-mix(in oklab, var(--night-shadow) 90%, transparent);
+}
+.sb-home .sb-hero-sign .sb-plate.is-reverse { --plate-bg: var(--enamel-lit); --plate-fg: var(--night-fg); --plate-line: var(--gilt-lit); }
+.sb-home .sb-hanger { background: var(--night-hanger); }
+.sb-home .sb-hanger::before { border-color: var(--night-hanger); background: var(--night); }
+.sb-hero-sign-hint { margin: var(--space-4) 0 0; text-align: center; color: var(--night-muted); font-size: var(--text-caption); }
+
+/* ---------- The spinnable sign ---------- */
+.sb-spin {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: inherit;
+  font: inherit;
+  perspective: 1400px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sb-spin:active { cursor: grabbing; }
+.sb-spin:focus-visible { outline: 2px solid var(--gilt-lit); outline-offset: 6px; border-radius: var(--radius-plate); }
+.sb-spin-card { position: relative; display: grid; transform-style: preserve-3d; will-change: transform; }
+.sb-spin-card.is-instant { transition: none; }
+.sb-spin-face { grid-area: 1 / 1; display: grid; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.sb-spin-face.is-back { transform: rotateY(180deg); }
+.sb-spin-face > .sb-plate { height: 100%; }
+
+/* ---------- Scroll flythrough ---------- */
+.sb-fly {
+  position: relative;
+  margin-inline: calc(50% - 50vw);
+  height: calc(var(--fly-steps, 4) * 85vh + 60vh);
+  margin-block: var(--space-16);
+}
+.sb-fly-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding-block: var(--space-12) var(--space-8);
+}
+.sb-fly-head { width: min(var(--container), 100%); margin-inline: auto; padding-inline: var(--gutter); display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-4) var(--space-8); position: relative; z-index: 2; }
+.sb-fly-progress { flex: 0 0 min(14rem, 40%); height: 2px; background: var(--color-rule); border-radius: 1px; overflow: hidden; }
+.sb-fly-progress > span { display: block; height: 100%; background: var(--color-enamel); transform-origin: left; transform: scaleX(0); }
+.sb-fly-world { position: relative; perspective: 900px; perspective-origin: 50% 42%; }
+.sb-fly-floor {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: -10%;
+  height: 160%;
+  transform: rotateX(78deg);
+  transform-origin: 50% 100%;
+  background-image:
+    linear-gradient(to right, var(--color-rule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-rule) 1px, transparent 1px);
+  background-size: 120px 120px;
+  -webkit-mask-image: linear-gradient(to top, var(--mask-solid) 10%, transparent 75%);
+  mask-image: linear-gradient(to top, var(--mask-solid) 10%, transparent 75%);
+  opacity: 0.8;
+}
+.sb-fly-steps { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; transform-style: preserve-3d; }
+.sb-fly-item {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(30rem, 80vw);
+  margin: calc(min(30rem, 80vw) * -0.3) 0 0 calc(min(30rem, 80vw) * -0.5);
+  will-change: transform, opacity;
+}
+.sb-fly-plate {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-8) var(--space-8);
+  color: var(--plate-fg);
+  background: var(--plate-bg);
+  border-radius: var(--radius-plate);
+  box-shadow: var(--shadow-plate-lift);
+  outline: 1.5px solid var(--plate-line);
+  outline-offset: -10px;
+}
+.sb-fly-n { font-family: var(--font-display); font-size: var(--text-display-l); line-height: 1; color: var(--plate-line); }
+.sb-fly-title { display: flex; align-items: center; gap: var(--space-3); color: var(--plate-fg); font-size: var(--text-display-m); line-height: 1.05; }
+.sb-fly-title .sb-icon { flex: none; color: var(--plate-line); }
+.sb-fly-text { margin: 0; color: color-mix(in oklab, var(--plate-fg) 82%, transparent); font-size: var(--text-body); }
+.sb-fly-hint { position: relative; z-index: 2; margin: 0; text-align: center; }
+
+/* ---------- Genie: site tiles pour out of a point as they scroll in ---------- */
+.sb-genie { animation: sb-rise 420ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@supports (animation-timeline: view()) {
+  .sb-genie {
+    animation: sb-genie linear both;
+    animation-delay: 0s;
+    animation-timeline: view();
+    animation-range: entry 0% cover 38%;
+    transform-origin: 50% 100%;
+  }
+  @keyframes sb-genie {
+    0% {
+      opacity: 0;
+      transform: translateY(18%) scaleY(0.6) scaleX(0.92);
+      clip-path: polygon(-10% -10%, 110% -10%, 66% 110%, 34% 110%);
+    }
+    55% {
+      opacity: 1;
+      clip-path: polygon(-10% -10%, 110% -10%, 95% 125%, 5% 125%);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+      clip-path: polygon(-10% -10%, 110% -10%, 110% 140%, -10% 140%);
+    }
+  }
+}
+
+/* ---------- Finale: the hyperspace corridor ---------- */
+.sb-finale {
+  margin-top: var(--space-24);
+  margin-bottom: calc(var(--space-24) * -1);
+  min-height: 88vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  text-align: center;
+}
+.sb-finale-canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; }
+.sb-finale::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--night) 82%, transparent), color-mix(in oklab, var(--night) 20%, transparent) 70%, transparent);
+  pointer-events: none;
+}
+.sb-finale-copy { display: grid; justify-items: center; gap: var(--space-6); max-width: 46rem; padding-block: var(--space-24); }
+.sb-finale-copy h2 { font-size: clamp(2.75rem, 6.5vw, 5.75rem); line-height: 0.95; letter-spacing: -0.02em; }
+.sb-night .sb-mark { padding: 0; color: var(--gilt-lit); background: none; }
+.sb-finale-copy .sb-standfirst { color: var(--night-soft); }
+.sb-home ~ * { position: relative; }
+
+/* ---------- Full-window effect layers ---------- */
+.sb-warp, .sb-dust { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sb-warp { z-index: 2000; transition: opacity 500ms var(--ease-out); }
+.sb-warp.is-out { opacity: 0; }
+.sb-dust { z-index: 1500; }
+.file-chip.is-dust { visibility: hidden; }
+
+/* ---------- Clip-path reveals ---------- */
+/* Waiting elements are only transparent: a clip-path here would hide them from IntersectionObserver. */
+html.js .sb-reveal:not(.is-in) { opacity: 0; }
+html.js .sb-reveal.is-in { animation: sb-wipe-down 760ms var(--ease-out) both; }
+@keyframes sb-wipe-down { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+html.js .sb-reveal-up:not(.is-in) { opacity: 0; }
+html.js .sb-reveal-up.is-in { animation: sb-wipe-up 820ms var(--ease-out) both; }
+@keyframes sb-wipe-up {
+  from { clip-path: inset(100% 0 0 0 round var(--radius-plate)); transform: translateY(24px); }
+  to { clip-path: inset(-40px -40px -80px -40px round var(--radius-plate)); transform: none; }
+}
+
+/* Step changes open out as a circle from the tab you picked. */
+.sb-wipe { animation: sb-wipe-circle 620ms var(--ease-out) both; }
+@keyframes sb-wipe-circle {
+  from { clip-path: circle(0 at var(--ox, 50%) 0); opacity: 0.4; }
+  to { clip-path: circle(150% at var(--ox, 50%) 0); opacity: 1; }
+}
+
+/* ---------- Agentic build ---------- */
+.sb-swarm {
+  display: grid;
+  gap: var(--space-6);
+  padding: var(--space-6);
+  color: var(--night-muted);
+  background: var(--night);
+  border-radius: var(--radius-plate);
+  box-shadow: var(--shadow-plate);
+}
+.sb-swarm h2 { color: var(--night-fg); }
+.sb-swarm .sb-standfirst { color: var(--night-soft); margin: var(--space-2) 0 0; }
+.sb-swarm-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(7.5rem, 10rem) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(var(--space-8), 8vw, var(--space-24));
+  min-height: 300px;
+  padding: var(--space-4) 0;
+}
+.sb-swarm-canvas { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.sb-swarm-nodes { position: relative; z-index: 1; display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.sb-swarm-nodes li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--night-muted);
+  font-size: var(--text-label);
+  background: var(--night-2);
+  border: 1px solid var(--night-rule);
+  border-radius: var(--radius-plate);
+  transition: color var(--dur-medium) var(--ease-out), border-color var(--dur-medium) var(--ease-out), transform var(--dur-medium) var(--ease-out);
+}
+.sb-swarm-nodes li .n { margin-left: auto; font-variant-numeric: tabular-nums; }
+.sb-swarm-nodes li.is-hot { color: var(--night-fg); border-color: var(--gilt-lit); transform: translateX(4px); }
+.sb-swarm-nodes li.is-hot .sb-icon { color: var(--gilt-lit); }
+.sb-swarm-sign {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-6) var(--space-8);
+  color: var(--night-fg);
+  background: var(--night-plate);
+  border-radius: var(--radius-plate);
+  outline: 1.5px solid color-mix(in oklab, var(--gilt-lit) 55%, transparent);
+  outline-offset: -10px;
+  box-shadow: 0 30px 60px -30px color-mix(in oklab, var(--night-shadow) 90%, transparent);
+  --plate-fg: var(--night-fg);
+  --plate-bg: var(--night-plate);
+}
+.sb-swarm-name { max-width: 100%; font-family: var(--font-display); font-size: clamp(1.75rem, 3.4vw, 2.75rem); line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
+.sb-swarm-name > span { color: var(--night-dim); transition: color 600ms var(--ease-out), text-shadow 600ms var(--ease-out); transition-delay: calc(var(--i) * 30ms); }
+.sb-swarm-name > span.is-lit { color: var(--gilt-lit); text-shadow: 0 0 18px color-mix(in oklab, var(--gilt-lit) 45%, transparent); }
+.sb-swarm-city { font-size: var(--text-caption); color: var(--night-muted); }
+.sb-swarm-pct { width: 60%; height: 2px; background: var(--night-rule); overflow: hidden; border-radius: 1px; }
+.sb-swarm-pct > span { display: block; height: 100%; background: var(--gilt-lit); transform-origin: left; transition: transform var(--dur-long) var(--ease-out); }
+.sb-swarm-log { display: grid; gap: var(--space-1); margin: 0; padding: var(--space-4) 0 0; list-style: none; border-top: 1px solid var(--night-rule); font-size: var(--text-label); }
+.sb-swarm-log li { display: grid; grid-template-columns: 3.5rem 4.5rem minmax(0, 1fr); gap: var(--space-3); color: var(--night-soft); animation: sb-type 520ms steps(14, end) both; }
+.sb-swarm-log li .t { color: var(--night-muted); }
+.sb-swarm-log li .w { color: var(--night-enamel); }
+.sb-swarm-log li.is-done .w { color: var(--night-positive); }
+.sb-swarm-log .sb-muted { color: var(--night-muted); }
+@keyframes sb-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@media (max-width: 40rem) {
+  .sb-swarm-stage { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+  .sb-swarm-nodes { grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); }
+  .sb-swarm-nodes li.is-hot { transform: none; }
+}
+
+/* ---------- The look drum ---------- */
+.sb-drum-wrap { display: grid; justify-items: center; gap: var(--space-4); margin-top: var(--space-6); }
+.sb-drum-scene {
+  --drum-w: 11rem;
+  --drum-r: calc(var(--drum-w) * 1.12 * 0.5 / 0.4816); /* half a card over tan(180deg / 7), with a little air */
+  position: relative;
+  width: 100%;
+  height: 20rem;
+  perspective: 1200px;
+  perspective-origin: 50% 40%;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--mask-solid) 18%, var(--mask-solid) 82%, transparent);
+  mask-image: linear-gradient(to right, transparent, var(--mask-solid) 18%, var(--mask-solid) 82%, transparent);
+}
+.sb-drum-scene.is-grabbing { cursor: grabbing; }
+.sb-drum {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--drum-w);
+  height: 15rem;
+  margin: -7.5rem 0 0 calc(var(--drum-w) * -0.5);
+  padding: 0;
+  list-style: none;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.sb-drum-card {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(calc(var(--k) * 360deg / var(--drum-n))) translateZ(var(--drum-r));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.sb-drum-face {
+  display: grid;
+  align-content: end;
+  gap: var(--space-3);
+  height: 100%;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-top: 6px solid var(--accent);
+  border-radius: var(--radius-plate);
+  box-shadow: var(--shadow-2);
+  transition: box-shadow var(--dur-medium) var(--ease-out);
+}
+.sb-drum-card.is-front .sb-drum-face { box-shadow: var(--shadow-plate-lift); }
+.sb-drum-name { font-size: 2rem; line-height: 1; }
+.sb-drum-swatches { display: flex; gap: var(--space-1); }
+.sb-drum-swatches > span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--ink) 18%, transparent); }
+.sb-drum-meta { font-size: 0.75rem; opacity: 0.75; }
+.sb-drum-pick { justify-self: start; padding: 2px var(--space-2); font-size: 0.75rem; font-weight: 600; color: var(--paper); background: var(--ink); border-radius: 3px; }
+.sb-drum-controls { display: flex; align-items: center; gap: var(--space-4); }
+.sb-drum-now { display: grid; justify-items: center; min-width: 9rem; }
+.sb-drum-now strong { color: var(--color-ink); font-family: var(--font-display); font-weight: 400; font-size: var(--text-heading); line-height: 1.1; }
+
+/* ---------- Reduced motion: still versions ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sb-spin-card, .sb-drum { will-change: auto; }
+  .sb-genie { animation: none !important; }
+  .sb-wipe { animation: none; }
+  .sb-swarm-log li { animation: none; }
+  .sb-swarm-name > span { transition: none; }
+  .sb-hero-sign-hint, .sb-hero-hint { display: none; }
+}
