@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { extOf } from '../uploads.js'
 import Icon from './Icon.jsx'
+import { disintegrate } from '../motion/disintegrate.js'
 
 
 /**
@@ -49,7 +50,7 @@ export default function FileRow({ items, emptyText = 'No files yet.' }) {
       <div className="file-row-viewport">
         <div ref={ref} className="file-row-track" role="list">
           {items.map((it, i) => (
-            <div key={it.key} className={`file-chip sb-stagger ${it.removing ? 'removing' : ''}`} role="listitem" title={it.name} style={{ '--i': Math.min(i, 6) }}>
+            <div key={it.key} className={`file-chip sb-stagger ${it.removing ? 'removing is-dust' : ''}`} role="listitem" title={it.name} style={{ '--i': Math.min(i, 6) }}>
               {it.thumb
                 ? <img src={it.thumb} alt="" className="file-chip-thumb" loading="lazy" />
                 : <div className="file-chip-thumb is-doc"><Icon name="file" size={18} /><span>{(extOf(it.name) || 'file').toUpperCase()}</span></div>}
@@ -62,7 +63,7 @@ export default function FileRow({ items, emptyText = 'No files yet.' }) {
               </div>
               {it.onRemove && (
                 <button type="button" className="file-chip-remove" aria-label={`Remove ${it.name}`}
-                  onClick={it.onRemove} disabled={it.removing}>
+                  onClick={(e) => { disintegrate(e.currentTarget.closest('.file-chip')); it.onRemove() }} disabled={it.removing}>
                   <Icon name="x" size={14} /><span>{it.removing ? 'Removing' : 'Remove'}</span>
                 </button>
               )}

@@ -1,7 +1,7 @@
-/* Hallmark · shape: app screen · genre: editorial · theme: Signboard (by request, the locked design system PDF, v4 richer build) · redesign: full
+/* Hallmark · shape: app screen · genre: editorial · theme: Signboard (by request, the locked design system PDF, v5 motion layer) · redesign: full
  * paper: #F9F5EC / #090F1C · accent: cobalt enamel #194CB1 / #7AACF6 · display: Gloock · body: Rethink Sans
  * nav: wordmark left, two links and a theme switch right, on the ground paper · footer: one line, wordmark and the sourcing promise · hero: Stage (/)
- * signature: the signboard plate, ink with a gilt pinstripe, repainted live · states: loading, empty, error, full · axes: cream/serif/cobalt · posture: restrained · contrast: pass · v2.0.0 */
+ * signature: the signboard plate, ink with a gilt pinstripe, repainted live · states: loading, empty, error, full · axes: cream/serif/cobalt · posture: restrained · contrast: pass · v2.1.0 */
 /* Hallmark · pre-emit critique: P4 H5 E4 S5 R4 V4 · weakest: R, more motion than v3; every animation explains a state, and reduced motion keeps colour only */
 /* Hallmark · waive 39b · div.sb-drop is a drop target with a title, help text and a call to action · not a single-line control; its real control is the hidden file input */
 /* Hallmark · dismissed 70 · the copy confirmation follows a real navigator.clipboard.writeText call, and the state reverts after 1.6s */
