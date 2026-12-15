@@ -86,7 +86,7 @@ export default function PreviewPage() {
           {!site && <button type="button" className="btn btn-ghost btn-sm" onClick={load}>Try again</button>}
         </div>
       )}
-      {site ? <PublicSite site={site} designOverride={tryLook ? { look: tryLook, accent: undefined, fonts: undefined } : null} />
+      {site ? <PublicSite page site={site} designOverride={tryLook ? { look: tryLook, accent: undefined, fonts: undefined } : null} />
         : !error && <p className="sb-preview-loading" aria-busy="true">Loading the preview…</p>}
     </div>
   )

@@ -320,8 +320,9 @@ function Contact({ heading, facts, name, city }) {
 /**
  * @param site { businessName, city, content: { copy, facts, menu, design }, photos: [{ id, role, url, caption }] }
  * @param designOverride optional partial design (the owner trying another look in the preview)
+ * @param page true when the site is the whole browser page: the page behind it takes the site's paper colour
  */
-export default function PublicSite({ site, designOverride }) {
+export default function PublicSite({ site, designOverride, page = false }) {
   const edit = useEdit()
   const { businessName: name, city, content = {}, photos = [] } = site
   const copy = content.copy || {}
@@ -330,6 +331,13 @@ export default function PublicSite({ site, designOverride }) {
   const design = useMemo(() => safeDesign(raw, photos), [raw, photos])
 
   useEffect(() => { loadFonts([design.display, design.body]) }, [design.display, design.body])
+  // Overscroll and the space under a short page match the site, not the defaults.
+  useEffect(() => {
+    if (!page) return undefined
+    const root = document.documentElement
+    root.style.setProperty('--s-paper', design.palette.paper)
+    return () => root.style.removeProperty('--s-paper')
+  }, [page, design.palette.paper])
 
   const byId = Object.fromEntries(photos.map((p) => [p.id, p]))
   const cover = design.coverPhotoId != null && design.heroStyle !== 'center' ? byId[design.coverPhotoId] : null

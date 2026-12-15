@@ -38,5 +38,5 @@ export default function PublicSitePage() {
     )
   }
   if (!site) return <main className="sb-public-wait" aria-busy="true"><Wordmark /></main>
-  return <PublicSite site={site} />
+  return <PublicSite page site={site} />
 }
