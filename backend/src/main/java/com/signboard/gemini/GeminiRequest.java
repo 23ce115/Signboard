@@ -16,6 +16,7 @@ public class GeminiRequest {
     boolean googleSearch;
     Map<String, Object> jsonSchema;
     double temperature = 0.2;
+    boolean light;
 
     public static GeminiRequest of(String prompt) {
         return new GeminiRequest().text(prompt);
@@ -46,6 +47,12 @@ public class GeminiRequest {
     /** Ask for JSON matching this OpenAPI-style schema. */
     public GeminiRequest json(Map<String, Object> schema) {
         this.jsonSchema = schema;
+        return this;
+    }
+
+    /** Use the lighter model (GEMINI_MODEL_LIGHT) for this call. */
+    public GeminiRequest light() {
+        this.light = true;
         return this;
     }
 

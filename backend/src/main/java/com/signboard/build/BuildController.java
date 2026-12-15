@@ -31,4 +31,10 @@ public class BuildController {
     public SiteResponse resolve(@PathVariable long id, @RequestBody ResolveRequest body) {
         return builds.resolve(id, body == null ? null : body.answers());
     }
+
+    /** Redesign with AI: a different look for a built site. The wording and facts stay as they are. */
+    @PostMapping("/redesign")
+    public SiteResponse redesign(@PathVariable long id) {
+        return builds.redesign(id);
+    }
 }

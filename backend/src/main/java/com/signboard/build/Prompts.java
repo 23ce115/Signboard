@@ -1,5 +1,7 @@
 package com.signboard.build;
 
+import com.signboard.design.DesignCatalog;
+
 import java.util.List;
 import java.util.Map;
 
@@ -89,14 +91,29 @@ final class Prompts {
                             List.of("name", "sourceIds")))), List.of("category", "items"))))
     ), List.of("businessType", "description", "namesUsed", "distinctBusinesses", "phone", "email", "address", "hours", "website", "menu"));
 
+    /**
+     * The copy rulebook, condensed from the design skills Shrey installed (Hallmark, design-taste-frontend,
+     * impeccable, unslop-anything, frontend-design). CopyRules checks the result again in code.
+     */
     static final String COPY_SYSTEM = """
-            You write short, warm, specific website wording for a small local business.
-            Rules:
+            You write the words on a small local business's website, the way the owner would say them to a regular customer.
+            Facts:
             - Always use the business name exactly as given, with the same spelling and capitals.
-            - Use only the facts provided. Do not invent awards, years, history, staff names, numbers or promises.
+            - Use only the facts provided. Do not invent awards, years, history, staff names, numbers, reviews or promises.
             - Never include phone numbers, email addresses, street addresses, opening hours, web addresses or prices.
               The website shows those separately.
-            - Plain, confident language. No hashtags or emojis.""";
+            Voice:
+            - Plain, specific and calm. Name real things from the facts: the dishes, the services, the street or the city.
+            - Short sentences, active verbs, sentence case. Say what the place is and does; do not sell.
+            - No superlatives the sources do not state (best, finest, famous, number one).
+            - No exclamation marks, no em dashes, no rhetorical questions, no puns unless the business name is one,
+              no hashtags, no emojis, no words in capitals.
+            - Never use these phrases: welcome to, look no further, hidden gem, nestled, in the heart of, elevate,
+              unleash, unlock, seamless, curated, vibrant, bustling, culinary journey, delights, tantalizing,
+              mouth-watering, delectable, indulge, exquisite, one-stop shop, world-class, state-of-the-art,
+              unparalleled, a testament, embark, journey, passion for, we pride ourselves, discover the, experience the.
+            Headings:
+            - Section headings are plain labels a visitor expects, not slogans: "Menu", "Visit us", "Our work".""";
 
     static String copy(Map<String, Object> ctx) {
         StringBuilder sb = new StringBuilder("Write the website wording for this business.\n\n");
@@ -104,17 +121,27 @@ final class Prompts {
         sb.append("""
 
                 Fields:
-                - heroHeadline: up to 8 words, specific to this business.
-                - heroSubheadline: one sentence, up to 20 words.
+                - heroHeadline: up to 7 words. Says what this place is or does, in a customer's words.
+                  Not the business name alone, and never a greeting.
+                - heroSubheadline: one sentence, up to 14 words, adding one concrete fact (what, for whom, or where).
                 - aboutHeading: up to 5 words.
-                - aboutText: 2 short paragraphs, up to 110 words in total.
+                - aboutText: 2 short paragraphs, up to 90 words in total. The first says what the business does and
+                  for whom; the second says how or where, using only the facts given.
                 - menuTitle: 1 to 3 words naming the menu, product or price section, suited to the business type
-                  (for example "Menu" for a cafe, "Price List" for a shop, "Services & Rates" for a service business).
+                  (for example "Menu" for a cafe, "Price list" for a shop, "Services and rates" for a service business).
                   It is also the navigation label.
                 - contactHeading: 2 to 3 words suited to how customers reach this business
                   (for example "Visit us" for a cafe or shop people walk into, "Contact us" for an office or service).
                 - galleryHeading: up to 4 words.
                 - teamHeading: up to 4 words.""");
+        return sb.toString();
+    }
+
+    /** A second try after CopyRules found problems in the first answer. */
+    static String copyRetry(Map<String, Object> ctx, List<String> problems) {
+        StringBuilder sb = new StringBuilder(copy(ctx));
+        sb.append("\n\nYour previous answer broke these rules, so write every field again without them:\n");
+        problems.forEach(p -> sb.append("- ").append(p).append('\n'));
         return sb.toString();
     }
 
@@ -125,5 +152,80 @@ final class Prompts {
         Map<String, Object> props = new java.util.LinkedHashMap<>();
         for (String f : fields) props.put(f, str());
         return obj(props, fields);
+    }
+
+    // ------------------------------------------------------------------ design
+
+    /**
+     * The design rulebook. Gemini only picks from DesignCatalog; the looks themselves were built by hand from
+     * the Hallmark themes, and DesignValidator checks every pick (whitelists, photo ids, WCAG contrast).
+     */
+    static String designSystem() {
+        StringBuilder sb = new StringBuilder("""
+                You are the art director for a small local business's one-page website. You do not write code or colours:
+                you pick from fixed, hand-built options, and code checks every pick.
+
+                Looks (pick one id):
+                """);
+        for (DesignCatalog.Look l : DesignCatalog.LOOKS) {
+            sb.append("- ").append(l.id()).append(": ").append(l.fit()).append(" Accents: ");
+            sb.append(String.join(", ", l.accents().stream().map(a -> a.id() + " (" + a.label() + ")").toList()));
+            sb.append(". Display fonts: ").append(String.join(" or ", l.displayFonts())).append(".\n");
+        }
+        sb.append("""
+
+                Rules:
+                - Pick the look whose world a regular customer would recognise from the place itself, not what is fashionable.
+                  When the business type is unclear, prefer notice.
+                - accent: one of the chosen look's accents. If the sources mention the business's own colours
+                  (signboard, logo, uniform, packaging), pick the closest; otherwise the first.
+                - displayFont: the look's first font unless the second clearly suits the business better.
+                - coverPhotoId: the photo that shows the thing itself: the room, the counter, the food, the shopfront or the
+                  work, sharp and well lit, landscape if possible. Never a photo of text, a menu card, a logo, a screenshot,
+                  a collage or a posed selfie. If no photo qualifies, leave it empty.
+                - heroStyle: overlay when the cover photo is strong, wide and has a calm area for text; split when it is good
+                  but busy or upright; center when there is no good photo (the name is then set large in type).
+                - aboutPhotoId: people at work, hands, or the interior; never the same photo as the cover. May be a team photo.
+                - photoOrder: every gallery photo id, best first; blurry, dark or near-duplicate photos last.
+                - galleryLayout: strip for 1 to 3 photos, grid for an even set, mosaic for 5 or more of mixed shapes.
+                - radius: square for loud, printed or industrial looks; soft for crafted ones; round for friendly or caring ones.
+                - sectionOrder: from about, menu, gallery, team, contact. Lead with what visitors come for: food and shops
+                  put the menu or price list straight after the hero; services and clinics put about first. Contact ends the page.
+                - reason: one plain sentence on why this look suits the business.""");
+        return sb.toString();
+    }
+
+    static String design(Map<String, Object> ctx, List<String> photoLines, String avoidLook) {
+        StringBuilder sb = new StringBuilder("Pick the design for this business.\n\n");
+        ctx.forEach((k, v) -> sb.append(k).append(": ").append(v).append('\n'));
+        sb.append("\nPhotos (the images follow in this order):\n");
+        if (photoLines.isEmpty()) sb.append("none\n");
+        photoLines.forEach(l -> sb.append("- ").append(l).append('\n'));
+        if (avoidLook != null) {
+            sb.append("\nThe owner asked for a new look. Do not pick ").append(avoidLook).append(" again.\n");
+        }
+        return sb.toString();
+    }
+
+    private static Map<String, Object> strEnum(List<String> values) {
+        return Map.of("type", "STRING", "enum", values);
+    }
+
+    static Map<String, Object> designSchema() {
+        List<String> accents = DesignCatalog.LOOKS.stream().flatMap(l -> l.accents().stream().map(DesignCatalog.Accent::id))
+                .distinct().toList();
+        Map<String, Object> props = new java.util.LinkedHashMap<>();
+        props.put("look", strEnum(DesignCatalog.lookIds()));
+        props.put("accent", strEnum(accents));
+        props.put("displayFont", strEnum(DesignCatalog.LOOKS.stream().flatMap(l -> l.displayFonts().stream()).distinct().toList()));
+        props.put("heroStyle", strEnum(DesignCatalog.HERO_STYLES));
+        props.put("galleryLayout", strEnum(DesignCatalog.GALLERY_LAYOUTS));
+        props.put("radius", strEnum(List.copyOf(DesignCatalog.RADII.keySet())));
+        props.put("coverPhotoId", str());
+        props.put("aboutPhotoId", str());
+        props.put("photoOrder", arr(str()));
+        props.put("sectionOrder", arr(strEnum(DesignCatalog.SECTIONS)));
+        props.put("reason", str());
+        return obj(props, List.of("look", "accent", "displayFont", "heroStyle", "galleryLayout", "radius", "sectionOrder", "reason"));
     }
 }

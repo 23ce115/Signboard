@@ -1,0 +1,272 @@
+/* Hallmark · shape: local business one-pager (hero, the category's own sections, visit details last) · genre: editorial · theme: seven Signboard looks adapted from Hallmark themes (garden←Garden, cellar←Spore, stall←Halftone, notice←Ink, clinic←Dose, atelier←Studio, workshop←Formwork) · deal: manual, picked per site by Gemini from a whitelist and checked in code
+ * nav: wordmark left, up to three section links, the job's action right · footer: one row, name, city, maker · hero: overlay, split or type-only center, from the design
+ * signature: the business's own best photograph, or with no photograph its name and the facts that get you there set as a plate · job: visit or call · posture: per look · contrast: checked in code (WCAG AA) · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: S, a template must fit every business, so the signature is the owner's best photo and the order follows the job */
+
+/* ==========================================================================
+   Tokens. The site's colours and faces arrive as inline custom properties
+   (--s-*) from the validated design; these are the safe defaults and the
+   shared scale. Nothing below this block names a colour or a font.
+   ========================================================================== */
+:root {
+  --s-paper: #FEFDFB; --s-paper-2: #F6F5F2; --s-ink: #0D0D0D; --s-ink-2: #292929; --s-muted: #525252; --s-rule: #DBDBD8;
+  --s-accent: #00746D; --s-accent-ink: #FEFDFB; --s-accent-text: #00746D; --s-focus: #00746D;
+  --s-scrim: #0B0806; --s-on-photo: #FBF8F2;
+  --s-font-display: Georgia, serif; --s-font-body: system-ui, sans-serif; --s-display-weight: 400;
+  --s-radius: 6px; --s-pill: 999px; --s-hair: 1px; --s-bar: 0px;
+  --s-tracking: -0.015em; --s-head-case: none; --s-shadow: none; --s-shadow-photo: none;
+
+  --s-text-xs: 0.875rem; --s-text-sm: 0.9375rem; --s-text-md: 1.0625rem; --s-text-lg: 1.25rem; --s-text-xl: 1.6rem;
+  --s-text-h3: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --s-text-h2: clamp(2rem, 1.4rem + 2.4vw, 3.4rem);
+  --s-text-hero: clamp(2.6rem, 1.3rem + 4.4vw, 5rem);
+  --s-space-1: 4px; --s-space-2: 8px; --s-space-3: 12px; --s-space-4: 16px; --s-space-5: 24px; --s-space-6: 32px;
+  --s-space-8: 48px; --s-space-10: 64px; --s-space-12: 96px; --s-space-16: 128px;
+  --s-section: clamp(64px, 5vw + 40px, 128px);
+  --s-wrap: 1200px; --s-gutter: clamp(20px, 4vw, 48px); --s-gap: clamp(20px, 3vw, 40px);
+  --s-ease: cubic-bezier(0.16, 1, 0.3, 1); --s-ease-press: cubic-bezier(0.2, 0, 0, 1);
+  --s-dur-short: 160ms; --s-dur-mid: 320ms; --s-dur-long: 700ms;
+}
+
+/* The band colours are captured here, where --s-ink and --s-paper still hold the site's own values. */
+.ps { --s-band: var(--s-ink); --s-band-ink: var(--s-paper); }
+
+/* Per-look material, from each Hallmark theme's Type, Surfaces and Controls notes. */
+.ps[data-look="garden"] { --s-tracking: -0.012em; }
+.ps[data-look="cellar"] { --s-tracking: -0.012em; --s-shadow-photo: 0 16px 40px color-mix(in oklab, var(--s-scrim) 55%, transparent); }
+.ps[data-look="stall"] { --s-tracking: 0.005em; --s-bar: 3px; }
+.ps[data-look="notice"] { --s-tracking: -0.04em; --s-shadow: 0 20px 40px color-mix(in oklab, var(--s-ink) 14%, transparent); }
+.ps[data-look="clinic"] { --s-tracking: -0.03em; --s-shadow: 0 1px 2px color-mix(in oklab, var(--s-ink) 8%, transparent), 0 24px 48px -24px color-mix(in oklab, var(--s-accent) 35%, transparent); }
+.ps[data-look="atelier"] { --s-tracking: -0.022em; --s-pill: 3px; }
+.ps[data-look="workshop"] { --s-tracking: -0.005em; --s-head-case: uppercase; --s-pill: 0px; --s-bar: 3px; --s-shadow-photo: 6px 6px 0 var(--s-ink); }
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+html:has(.ps), body:has(.ps) { overflow-x: clip; background: var(--s-paper, transparent); }
+.ps {
+  min-height: 100vh;
+  background: var(--s-paper);
+  color: var(--s-ink-2);
+  font-family: var(--s-font-body);
+  font-size: var(--s-text-md);
+  line-height: 1.6;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.ps *, .ps *::before, .ps *::after { box-sizing: border-box; }
+.ps ::selection { background: color-mix(in oklab, var(--s-accent) 28%, transparent); color: var(--s-ink); }
+.ps a { color: var(--s-ink); text-decoration-thickness: 1px; text-underline-offset: 0.18em; text-decoration-color: color-mix(in oklab, var(--s-ink) 35%, transparent); transition: text-decoration-color var(--s-dur-short) var(--s-ease), color var(--s-dur-short) var(--s-ease); }
+.ps a:hover { text-decoration-color: var(--s-accent-text); color: var(--s-accent-text); }
+.ps :focus-visible { outline: 2px solid var(--s-focus); outline-offset: 3px; border-radius: 2px; transition: none; }
+/* Resets carry no specificity, so every component class below wins over them. */
+:where(.ps) p, :where(.ps) dl, :where(.ps) dd { margin: 0; }
+:where(.ps) ul { margin: 0; padding: 0; list-style: none; }
+:where(.ps) figure { margin: 0; }
+:where(.ps) img { display: block; max-width: 100%; }
+
+.ps h1, .ps h2, .ps h3, .ps .ps-wordmark {
+  margin: 0;
+  font-family: var(--s-font-display);
+  font-weight: var(--s-display-weight);
+  letter-spacing: var(--s-tracking);
+  text-transform: var(--s-head-case);
+  color: var(--s-ink);
+  font-synthesis: none;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-wrap: balance;
+}
+.ps-wrap { width: 100%; max-width: var(--s-wrap); margin-inline: auto; padding-inline: var(--s-gutter); }
+.ps-skip { position: absolute; left: var(--s-space-4); top: -100px; z-index: 30; padding: var(--s-space-2) var(--s-space-4); background: var(--s-ink); color: var(--s-paper) !important; border-radius: var(--s-radius); }
+.ps-skip:focus-visible { top: var(--s-space-4); }
+.ps-line { display: block; }
+.ps-break { overflow-wrap: anywhere; }
+
+/* ==========================================================================
+   Controls: one primary style, one secondary. Eight states via base, hover,
+   focus-visible, active, and the reduced-motion fallback.
+   ========================================================================== */
+.ps-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-space-2);
+  min-height: 48px; padding: 0 var(--s-space-5);
+  border: var(--s-hair) solid var(--s-ink); border-radius: var(--s-pill);
+  background: transparent; color: var(--s-ink) !important; text-decoration: none !important;
+  font-family: var(--s-font-body); font-size: var(--s-text-md); font-weight: 600; line-height: 1; white-space: nowrap;
+  transition: transform var(--s-dur-short) var(--s-ease-press), background-color var(--s-dur-short) var(--s-ease), border-color var(--s-dur-short) var(--s-ease), color var(--s-dur-short) var(--s-ease);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+}
+.ps-btn:hover { background: color-mix(in oklab, var(--s-ink) 7%, transparent); }
+.ps-btn:active { transform: scale(0.97); }
+.ps-btn.is-primary { background: var(--s-accent); border-color: var(--s-accent); color: var(--s-accent-ink) !important; }
+.ps-btn.is-primary:hover { background: color-mix(in oklab, var(--s-accent) 86%, var(--s-ink)); border-color: color-mix(in oklab, var(--s-accent) 86%, var(--s-ink)); }
+.ps[data-look="workshop"] .ps-btn.is-primary { box-shadow: 4px 4px 0 var(--s-ink); }
+.ps[data-look="workshop"] .ps-btn.is-primary:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--s-ink); }
+.ps-link { font-weight: 500; }
+.ps-actions { display: flex; flex-wrap: wrap; gap: var(--s-space-3); margin-top: var(--s-space-6); }
+
+/* ==========================================================================
+   Nav
+   ========================================================================== */
+.ps-nav { position: sticky; top: 0; z-index: 20; background: color-mix(in oklab, var(--s-paper) 92%, transparent); backdrop-filter: blur(10px); border-bottom: var(--s-hair) solid var(--s-rule); }
+.ps-nav-row { display: flex; align-items: center; gap: var(--s-space-6); min-height: 68px; }
+.ps-nav .ps-wordmark { font-size: var(--s-text-xl); line-height: 1.1; text-decoration: none; color: var(--s-ink); margin-right: auto; }
+.ps-nav-links { display: flex; gap: var(--s-space-6); font-size: var(--s-text-sm); }
+.ps-nav-links a { text-decoration: none; color: var(--s-ink-2); padding-block: var(--s-space-2); }
+.ps-nav-links a:hover { color: var(--s-ink); text-decoration: underline; text-decoration-color: var(--s-accent-text); }
+.ps-nav .ps-btn { min-height: 40px; padding: 0 var(--s-space-4); font-size: var(--s-text-sm); }
+@media (max-width: 720px) {
+  .ps-nav-links { display: none; }
+  .ps-nav .ps-wordmark { font-size: var(--s-text-lg); }
+}
+
+/* ==========================================================================
+   Hero
+   ========================================================================== */
+.ps-hero-title { font-size: var(--s-text-hero); line-height: 0.98; max-width: 14ch; }
+.ps-hero-sub { margin-top: var(--s-space-5); font-size: var(--s-text-lg); line-height: 1.45; max-width: 36ch; color: var(--s-ink-2); }
+.ps-hero-where { margin-top: var(--s-space-6); font-size: var(--s-text-sm); color: var(--s-muted); max-width: 40ch; }
+.ps-photo { position: relative; overflow: hidden; border-radius: var(--s-radius); background: var(--s-paper-2); box-shadow: var(--s-shadow-photo); }
+.ps-photo img { width: 100%; height: 100%; object-fit: cover; }
+.ps-photo figcaption { padding: var(--s-space-2) 0 0; font-size: var(--s-text-xs); color: var(--s-muted); background: var(--s-paper); }
+
+/* Overlay: the photograph is the first screen; the words sit on an ink scrim at the lower left. */
+.ps-hero.is-overlay { position: relative; display: grid; align-items: end; min-height: min(88svh, 820px); isolation: isolate; }
+.ps-hero.is-overlay .ps-hero-img { position: absolute; inset: 0; z-index: -2; border-radius: 0; box-shadow: none; }
+.ps-scrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, color-mix(in oklab, var(--s-scrim) 78%, transparent) 0%, color-mix(in oklab, var(--s-scrim) 45%, transparent) 45%, color-mix(in oklab, var(--s-scrim) 8%, transparent) 100%); }
+.ps-hero.is-overlay .ps-hero-copy { padding-block: var(--s-space-16) var(--s-space-10); }
+@media (max-width: 720px) {
+  .ps-hero.is-overlay { min-height: min(72svh, 620px); }
+  .ps-hero.is-overlay .ps-hero-copy { padding-block: var(--s-space-12) var(--s-space-8); }
+}
+.ps-hero.is-overlay .ps-hero-title, .ps-hero.is-overlay .ps-hero-sub { color: var(--s-on-photo); }
+.ps-hero.is-overlay .ps-btn:not(.is-primary) { color: var(--s-on-photo) !important; border-color: color-mix(in oklab, var(--s-on-photo) 70%, transparent); }
+.ps-hero.is-overlay .ps-btn:not(.is-primary):hover { background: color-mix(in oklab, var(--s-on-photo) 14%, transparent); }
+
+/* Split: words on the left, the photograph on the right at 4:5. */
+.ps-hero.is-split { padding-block: var(--s-space-10) var(--s-section); }
+.ps-split { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--s-gap); align-items: center; }
+.ps-split .ps-hero-img { aspect-ratio: 4 / 5; max-height: 76vh; }
+@media (max-width: 860px) {
+  .ps-split { grid-template-columns: minmax(0, 1fr); }
+  .ps-hero.is-split { padding-top: var(--s-space-5); }
+  .ps-split .ps-hero-img { aspect-ratio: 16 / 10; order: -1; }
+}
+
+/* Center: no photograph, so the type and the facts carry it, set like a shop's plate. */
+.ps-hero.is-center { padding-block: var(--s-space-16) var(--s-section); }
+.ps-hero.is-center .ps-hero-title { max-width: 16ch; font-size: clamp(3rem, 1.4rem + 6.4vw, 7rem); }
+.ps-plate { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 0; margin: var(--s-space-12) 0 0; border-top: max(var(--s-hair), var(--s-bar)) solid var(--s-ink); }
+.ps-plate > div { padding: var(--s-space-5) var(--s-space-5) var(--s-space-5) 0; border-bottom: var(--s-hair) solid var(--s-rule); }
+.ps-plate dt { font-size: var(--s-text-xs); font-weight: 500; color: var(--s-muted); }
+.ps-plate dd { margin: var(--s-space-2) 0 0; font-size: var(--s-text-lg); line-height: 1.35; color: var(--s-ink); }
+
+/* One entrance, on load only: the hero rises in three beats. Reduced motion keeps it still. */
+@media (prefers-reduced-motion: no-preference) {
+  .ps-rise { animation: ps-rise var(--s-dur-long) var(--s-ease) both; }
+  .ps-rise:nth-child(2) { animation-delay: 70ms; }
+  .ps-rise:nth-child(3) { animation-delay: 140ms; }
+  .ps-rise:nth-child(4) { animation-delay: 210ms; }
+  .ps-hero-img img { animation: ps-settle 1400ms var(--s-ease) both; }
+}
+@keyframes ps-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes ps-settle { from { opacity: 0.4; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ps-btn, .ps a, .ps-tab { transition: none; }
+  .ps-btn:active { transform: none; }
+}
+
+/* ==========================================================================
+   Sections
+   ========================================================================== */
+.ps-section { padding-block: var(--s-section); border-top: max(var(--s-hair), var(--s-bar)) solid var(--s-rule); }
+.ps[data-look="stall"] .ps-section, .ps[data-look="workshop"] .ps-section { border-top-color: var(--s-ink); }
+.ps-h2 { font-size: var(--s-text-h2); line-height: 1.02; margin-bottom: var(--s-space-8) !important; max-width: 18ch; }
+.ps-h3 { font-size: var(--s-text-h3); line-height: 1.15; margin-bottom: var(--s-space-4) !important; }
+.ps-label { font-family: var(--s-font-body) !important; font-size: var(--s-text-sm) !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--s-muted) !important; margin-bottom: var(--s-space-3) !important; }
+.ps-lead { font-size: var(--s-text-lg); line-height: 1.5; color: var(--s-ink); }
+
+/* About */
+.ps-about-grid { display: grid; gap: var(--s-gap); }
+.ps-about.has-photo .ps-about-grid { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start; }
+.ps-about-text { max-width: 62ch; }
+.ps-about-text p + p { margin-top: var(--s-space-5); }
+@media (max-width: 860px) { .ps-about.has-photo .ps-about-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Menu or price list: ruled rows, the price at the right edge in lining figures. */
+.ps-menu { background: var(--s-paper-2); }
+.ps-menu-cols { display: grid; gap: var(--s-space-10) var(--s-gap); }
+.ps-menu-cols.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 860px) { .ps-menu-cols.is-two { grid-template-columns: minmax(0, 1fr); } }
+.ps-rows { border-top: var(--s-hair) solid var(--s-ink); }
+.ps-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-space-5); padding-block: var(--s-space-4); border-bottom: var(--s-hair) solid var(--s-rule); }
+.ps-row-main { display: flex; flex-direction: column; gap: var(--s-space-1); min-width: 0; }
+.ps-row-name { color: var(--s-ink); font-weight: 500; font-size: var(--s-text-md); }
+.ps-row-desc { color: var(--s-muted); font-size: var(--s-text-sm); }
+.ps-row-price { flex: none; color: var(--s-ink); font-variant-numeric: lining-nums tabular-nums; font-weight: 600; }
+.ps[data-look="garden"] .ps-row-name, .ps[data-look="cellar"] .ps-row-name, .ps[data-look="atelier"] .ps-row-name { font-family: var(--s-font-display); font-weight: var(--s-display-weight); font-size: var(--s-text-lg); }
+.ps[data-look="cellar"] .ps-row-price { color: var(--s-accent-text); }
+.ps[data-look="stall"] .ps-rows { border-top-width: 3px; }
+.ps[data-look="stall"] .ps-row-name { font-weight: 700; font-size: var(--s-text-lg); }
+.ps[data-look="stall"] .ps-row-price { font-family: var(--s-font-display); font-weight: var(--s-display-weight); font-size: var(--s-text-lg); }
+.ps[data-look="workshop"] .ps-row-price { font-family: var(--s-font-display); font-weight: var(--s-display-weight); font-size: var(--s-text-lg); }
+.ps-tabs { display: flex; flex-wrap: wrap; gap: var(--s-space-2); margin-bottom: var(--s-space-6); }
+.ps-tab { min-height: 44px; padding: 0 var(--s-space-4); border: var(--s-hair) solid var(--s-rule); border-radius: var(--s-pill); background: var(--s-paper); color: var(--s-ink-2); font: 500 var(--s-text-sm)/1 var(--s-font-body); cursor: pointer; transition: background-color var(--s-dur-short) var(--s-ease), color var(--s-dur-short) var(--s-ease), border-color var(--s-dur-short) var(--s-ease); }
+.ps-tab:hover { border-color: var(--s-ink); color: var(--s-ink); }
+.ps-tab:disabled, .ps-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.ps-tab[aria-selected="true"] { background: var(--s-ink); border-color: var(--s-ink); color: var(--s-paper); }
+.ps-menu-panel { max-width: 760px; }
+
+/* Gallery */
+.ps-gallery-grid { display: grid; grid-template-columns: repeat(var(--ps-cols, 3), minmax(0, 1fr)); gap: var(--s-space-4); }
+.ps-gallery-grid .ps-photo img { aspect-ratio: 4 / 3; }
+@media (max-width: 860px) { .ps-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ps-gallery-mosaic { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: clamp(140px, 16vw, 220px); gap: var(--s-space-4); }
+.ps-gallery-mosaic .ps-photo { height: 100%; }
+.ps-gallery-mosaic .ps-photo img { height: 100%; }
+.ps-gallery-mosaic .ps-photo figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: var(--s-space-2) var(--s-space-3); background: color-mix(in oklab, var(--s-paper) 88%, transparent); }
+.ps-gallery-mosaic .ps-photo:nth-child(5n + 1) { grid-column: span 2; grid-row: span 2; }
+@media (max-width: 860px) {
+  .ps-gallery-mosaic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.ps-gallery-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min(78vw, 300px), 380px); gap: var(--s-space-4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-bottom: var(--s-space-3); }
+.ps-gallery-strip .ps-photo { scroll-snap-align: start; overflow: visible; background: transparent; box-shadow: none; }
+.ps-gallery-strip .ps-photo img { aspect-ratio: 4 / 5; border-radius: var(--s-radius); box-shadow: var(--s-shadow-photo); }
+.ps-gallery-strip .ps-photo figcaption { background: transparent; }
+
+/* Team */
+.ps-team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: var(--s-gap); }
+.ps-team-grid .ps-photo { overflow: visible; background: transparent; box-shadow: none; }
+.ps-team-grid .ps-photo img { aspect-ratio: 3 / 4; border-radius: var(--s-radius); }
+.ps-team-grid .ps-photo figcaption { font-size: var(--s-text-sm); color: var(--s-ink-2); background: transparent; }
+
+/* Contact: the facts that get someone to the door, set large. */
+.ps-contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--s-space-8) var(--s-gap); }
+.ps-contact-item { border-top: var(--s-hair) solid var(--s-ink); padding-top: var(--s-space-4); }
+.ps-big { font-size: var(--s-text-xl); line-height: 1.3; color: var(--s-ink); }
+.ps-big + .ps-big { margin-top: var(--s-space-2); }
+.ps-email { font-size: var(--s-text-lg); overflow-wrap: anywhere; }
+.ps-big a { text-decoration: none; }
+.ps-big a:hover { text-decoration: underline; }
+.ps-contact-item .ps-link { display: inline-block; margin-top: var(--s-space-3); }
+.ps-online { display: grid; gap: var(--s-space-2); font-size: var(--s-text-lg); }
+
+/* Committed looks put the visit details on a band: Stall on its spot colour, Workshop on the ink. */
+.ps[data-look="stall"] .ps-contact { background: var(--s-accent); --s-focus: var(--s-accent-ink); --s-ink: var(--s-accent-ink); --s-ink-2: var(--s-accent-ink); --s-muted: var(--s-accent-ink); --s-accent-text: var(--s-accent-ink); color: var(--s-accent-ink); }
+.ps[data-look="workshop"] .ps-contact { background: var(--s-band); --s-ink: var(--s-band-ink); --s-ink-2: var(--s-band-ink); --s-muted: var(--s-band-ink); --s-accent-text: var(--s-accent); --s-focus: var(--s-accent); color: var(--s-band-ink); }
+.ps[data-look="clinic"] .ps-contact { background: var(--s-paper-2); }
+.ps[data-look="notice"] .ps-contact-item, .ps[data-look="clinic"] .ps-contact-item { border-top: 0; padding: var(--s-space-5); background: var(--s-paper); border-radius: var(--s-radius); box-shadow: var(--s-shadow); }
+.ps[data-look="notice"] .ps-contact { background: var(--s-paper-2); }
+
+/* Footer */
+.ps-footer { padding-block: var(--s-space-8); border-top: var(--s-hair) solid var(--s-rule); font-size: var(--s-text-sm); color: var(--s-muted); }
+.ps-footer-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-space-3) var(--s-space-6); }
+.ps-footer .ps-wordmark { font-size: var(--s-text-lg); margin-right: 0; }
+.ps-made { margin-left: auto; }
+
+/* Hallmark finish: hover only where a pointer can hover. */
+@media (hover: none) {
+  .ps-btn:hover { background: transparent; }
+  .ps-btn.is-primary:hover { background: var(--s-accent); border-color: var(--s-accent); }
+}

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api.js'
+import { LOOKS } from '../site/looks.js'
 import { ErrorAlert, Notice } from '../components/Status.jsx'
 import Icon from '../components/Icon.jsx'
 
@@ -231,7 +233,7 @@ function Questions({ site, onChanged }) {
 }
 
 function Results({ site }) {
-  const { facts = {}, factSources = {}, menu, copy = {} } = site.content
+  const { facts = {}, factSources = {}, menu, copy = {}, design } = site.content
   const sections = menu?.sections || []
   const chosen = Object.fromEntries(site.conflicts.filter((c) => c.field !== 'identity').map((c) => [c.field, c.resolvedValue]))
   const identity = site.conflicts.find((c) => c.field === 'identity')
@@ -308,9 +310,23 @@ function Results({ site }) {
         ))}
       </section>
 
-      <Notice variant="info">
-        The design and the public page come in Phase 3, and the live editor in Phase 4. Your facts and wording are saved.
-      </Notice>
+      <section className="sb-rule-section">
+        <h2 className="sb-heading">Design</h2>
+        {design ? (
+          <p className="sb-body">
+            {LOOKS[design.look]?.label || design.lookLabel} look{design.reason ? `. ${design.reason.replace(/\.$/, '')}.` : '.'}
+          </p>
+        ) : (
+          <p className="sb-body">A look is chosen when you open the preview. Build again to let the AI pick one.</p>
+        )}
+        <div className="sb-sitepreview-row mt-3">
+          <Link to={`/sites/${site.id}/preview`} className="btn btn-sb">Preview your site</Link>
+          {site.status === 'published' && (
+            <a href={site.publicPath} target="_blank" rel="noreferrer" className="btn btn-ghost">Open the public page</a>
+          )}
+        </div>
+        <p className="sb-caption mt-3">The live editor arrives in Phase 4. Your facts, wording and design are saved.</p>
+      </section>
     </div>
   )
 }

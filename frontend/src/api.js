@@ -57,6 +57,11 @@ export const api = {
   deleteSource: (id, sourceId) => request('DELETE', `/api/sites/${id}/sources/${sourceId}`),
   build: (id) => request('POST', `/api/sites/${id}/build`),
   resolve: (id, answers) => request('POST', `/api/sites/${id}/resolve`, { answers }),
+  preview: (id) => request('GET', `/api/sites/${id}/preview`),
+  redesign: (id) => request('POST', `/api/sites/${id}/redesign`),
+  publish: (id) => request('POST', `/api/sites/${id}/publish`),
+  unpublish: (id) => request('POST', `/api/sites/${id}/unpublish`),
+  publicSite: (slug) => request('GET', `/api/public/${encodeURIComponent(slug)}`),
 }
 
 export const fileUrl = (path) => (path ? BASE + path : null)

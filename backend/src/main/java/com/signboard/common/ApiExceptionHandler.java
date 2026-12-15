@@ -39,6 +39,12 @@ public class ApiExceptionHandler {
         return ResponseEntity.status(e.status()).body(ErrorBody.of(e.getMessage()));
     }
 
+    /** Gemini problems (no key, quota, timeouts) carry a message written for the owner. */
+    @ExceptionHandler(com.signboard.gemini.GeminiException.class)
+    ResponseEntity<ErrorBody> gemini(com.signboard.gemini.GeminiException e) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(ErrorBody.of(e.getMessage()));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ErrorBody> invalid(MethodArgumentNotValidException e) {
         Map<String, String> fields = new LinkedHashMap<>();
