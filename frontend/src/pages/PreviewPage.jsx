@@ -67,6 +67,7 @@ export default function PreviewPage() {
             </label>
             {tryLook && <span className="sb-preview-note">Trying a look. Only you see this.</span>}
             <div className="sb-preview-actions">
+              <Link to={`/sites/${id}/editor`} className="btn btn-ghost btn-sm"><Icon name="pencil" size={16} /><span>Edit</span></Link>
               <button type="button" className="btn btn-ghost btn-sm" disabled={!!busy} onClick={() => act('redesign')}>
                 {busy === 'redesign' ? 'Redesigning…' : 'Redesign with AI'}
               </button>
@@ -85,7 +86,7 @@ export default function PreviewPage() {
           {!site && <button type="button" className="btn btn-ghost btn-sm" onClick={load}>Try again</button>}
         </div>
       )}
-      {site ? <PublicSite site={site} designOverride={tryLook ? { look: tryLook, accent: undefined, fonts: undefined } : null} />
+      {site ? <PublicSite page site={site} designOverride={tryLook ? { look: tryLook, accent: undefined, fonts: undefined } : null} />
         : !error && <p className="sb-preview-loading" aria-busy="true">Loading the preview…</p>}
     </div>
   )

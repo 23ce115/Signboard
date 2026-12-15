@@ -77,6 +77,26 @@ public class DesignService {
         return design;
     }
 
+    /**
+     * The owner picked another look in the editor: the same photos, hero style, layout and section order, in the
+     * new look's own accent and fonts. Validated like any other design.
+     */
+    public Map<String, Object> withLook(long siteId, Map<String, Object> current, String look) {
+        Map<String, Object> content = store.content(siteId);
+        List<Source> sources = store.sources(siteId);
+        DesignValidator.Context ctx = new DesignValidator.Context(String.valueOf(content.getOrDefault("businessType", "")),
+                photos(sources, SourceRole.gallery).stream().map(Source::getId).toList(),
+                photos(sources, SourceRole.team).stream().map(Source::getId).toList());
+        ObjectNode node = new com.fasterxml.jackson.databind.ObjectMapper().valueToTree(current == null ? Map.of() : current);
+        node.remove("palette");
+        node.remove("fonts");
+        node.remove("radius");
+        Map<String, Object> design = DesignValidator.validate(withLook(node, look), ctx);
+        design.put("source", "owner");
+        if (current != null && current.get("sectionOrderBy") != null) design.put("sectionOrderBy", current.get("sectionOrderBy"));
+        return design;
+    }
+
     private static JsonNode withLook(JsonNode answer, String look) {
         ObjectNode node = answer != null && answer.isObject() ? ((ObjectNode) answer).deepCopy()
                 : JsonNodeFactory.instance.objectNode();

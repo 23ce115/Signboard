@@ -43,7 +43,9 @@
 /* ==========================================================================
    Base
    ========================================================================== */
-html:has(.ps), body:has(.ps) { overflow-x: clip; background: var(--s-paper, transparent); }
+/* Only when the site is the whole page (public page, owner's preview). Builder pages that show a site inside
+   them (the editor, the Edit and Publish thumbnails) keep the builder's own theme. */
+html:has(.ps):not(:has(.sb-thumb, .sb-editor)), body:has(.ps):not(:has(.sb-thumb, .sb-editor)) { overflow-x: clip; background: var(--s-paper, transparent); }
 .ps {
   min-height: 100vh;
   background: var(--s-paper);

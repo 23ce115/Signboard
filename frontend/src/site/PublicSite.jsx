@@ -1,10 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react'
+import { Text, useEdit } from './edit.jsx'
 import { FONTS, loadFonts, safeDesign } from './looks.js'
 import { fileUrl } from '../api.js'
 import './site.css'
 
 // Renders a business's public page from its content and design. Used by /s/:slug and the owner's preview.
-// Every section hides itself when it has nothing real to show.
+// Every section hides itself when it has nothing real to show. Inside the live editor (an EditContext) the
+// same page becomes editable in place: see edit.jsx and pages/EditorPage.jsx.
 
 const digits = (s) => (s || '').replace(/[^\d+]/g, '')
 const mapsLink = (facts, name, city) => facts.mapsUrl
@@ -83,8 +85,10 @@ function Hero({ style, copy, name, city, facts, cover, action, secondary }) {
   )
   const head = (
     <>
-      <h1 className="ps-hero-title ps-rise">{copy.heroHeadline || name}</h1>
-      {copy.heroSubheadline && <p className="ps-hero-sub ps-rise">{copy.heroSubheadline}</p>}
+      <Text as="h1" className="ps-hero-title ps-rise" field="heroHeadline" value={copy.heroHeadline || name}
+        placeholder="Headline" label="Headline" />
+      <Text as="p" className="ps-hero-sub ps-rise" field="heroSubheadline" value={copy.heroSubheadline}
+        placeholder="Add a line under the headline" label="Line under the headline" />
       {actions && <div className="ps-rise">{actions}</div>}
     </>
   )
@@ -122,14 +126,18 @@ function Hero({ style, copy, name, city, facts, cover, action, secondary }) {
 }
 
 function About({ copy, photo }) {
+  const edit = useEdit()
   const paras = paragraphs(copy.aboutText)
-  if (!paras.length) return null
+  if (!paras.length && !edit) return null
   return (
     <section id="about" className={`ps-section ps-about ${photo ? 'has-photo' : ''}`}>
       <div className="ps-wrap ps-about-grid">
         <div className="ps-about-text">
-          <h2 className="ps-h2">{copy.aboutHeading || 'About us'}</h2>
-          {paras.map((p, i) => <p key={i} className={i === 0 ? 'ps-lead' : ''}>{p}</p>)}
+          <Text as="h2" className="ps-h2" field="aboutHeading" value={copy.aboutHeading || 'About us'} label="About heading" />
+          {edit
+            ? <Text as="div" multiline className="ps-about-edit" field="aboutText" value={copy.aboutText}
+                placeholder="Say what you do and for whom. Press Enter for a new paragraph." label="About text" />
+            : paras.map((p, i) => <p key={i} className={i === 0 ? 'ps-lead' : ''}>{p}</p>)}
         </div>
         {photo && <Photo photo={photo} ratio="4 / 5" />}
       </div>
@@ -164,7 +172,7 @@ function Menu({ title, sections }) {
   return (
     <section id="menu" className="ps-section ps-menu">
       <div className="ps-wrap">
-        <h2 className="ps-h2">{title || 'Menu'}</h2>
+        <Text as="h2" className="ps-h2" field="menuTitle" value={title || 'Menu'} label="Menu title" />
         {tabs ? (
           <>
             <div className="ps-tabs" role="tablist" aria-label={title || 'Menu'}>
@@ -210,7 +218,7 @@ function Gallery({ heading, photos, layout }) {
   return (
     <section id="gallery" className="ps-section ps-gallery">
       <div className="ps-wrap">
-        <h2 className="ps-h2">{heading || 'Gallery'}</h2>
+        <Text as="h2" className="ps-h2" field="galleryHeading" value={heading || 'Gallery'} label="Gallery heading" />
       </div>
       <div className={`ps-wrap ps-gallery-${layout}`}
         style={layout === 'grid' ? { '--ps-cols': photos.length % 3 === 0 || photos.length === 1 ? 3 : photos.length % 2 === 0 ? 2 : 3 } : undefined}
@@ -226,7 +234,7 @@ function Team({ heading, photos }) {
   return (
     <section id="team" className="ps-section ps-team">
       <div className="ps-wrap">
-        <h2 className="ps-h2">{heading || 'Our team'}</h2>
+        <Text as="h2" className="ps-h2" field="teamHeading" value={heading || 'Our team'} label="Team heading" />
         <div className="ps-team-grid">
           {photos.map((p) => <Photo key={p.id} photo={p} ratio="3 / 4" />)}
         </div>
@@ -235,16 +243,41 @@ function Team({ heading, photos }) {
   )
 }
 
+/** The contact details as plain fields the owner can type into. Only what the owner types is kept. */
+function ContactFields({ facts }) {
+  const rows = [
+    ['address', 'Address', 'Add your address', false],
+    ['hours', 'Opening hours', 'Add your hours, one line per day or range', true],
+    ['phone', 'Phone', 'Add a phone number', false],
+    ['email', 'Email', 'Add an email address', false],
+    ['website', 'Website', 'Add a website', false],
+  ]
+  return (
+    <div className="ps-contact-grid">
+      {rows.map(([field, label, placeholder, multiline]) => (
+        <div key={field} className={`ps-contact-item ${field === 'address' ? 'is-address' : ''}`}>
+          <h3 className="ps-label">{label}</h3>
+          <Text as="p" kind="fact" className="ps-big" field={field} multiline={multiline}
+            value={field === 'hours' ? hourLines(facts.hours).join('\n') : facts[field]}
+            placeholder={placeholder} label={label} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Contact({ heading, facts, name, city }) {
+  const edit = useEdit()
   const maps = mapsLink(facts, name, city)
   const hours = hourLines(facts.hours)
   const web = webLink(facts.website)
   const has = facts.address || hours.length || facts.phone || facts.email || web || facts.socials?.length
-  if (!has) return null
+  if (!has && !edit) return null
   return (
     <section id="contact" className="ps-section ps-contact">
       <div className="ps-wrap">
-        <h2 className="ps-h2">{heading || 'Contact us'}</h2>
+        <Text as="h2" className="ps-h2" field="contactHeading" value={heading || 'Contact us'} label="Contact heading" />
+        {edit ? <ContactFields facts={facts} /> : (
         <div className="ps-contact-grid">
           {facts.address && (
             <div className="ps-contact-item is-address">
@@ -278,6 +311,7 @@ function Contact({ heading, facts, name, city }) {
             </div>
           )}
         </div>
+        )}
       </div>
     </section>
   )
@@ -286,8 +320,10 @@ function Contact({ heading, facts, name, city }) {
 /**
  * @param site { businessName, city, content: { copy, facts, menu, design }, photos: [{ id, role, url, caption }] }
  * @param designOverride optional partial design (the owner trying another look in the preview)
+ * @param page true when the site is the whole browser page: the page behind it takes the site's paper colour
  */
-export default function PublicSite({ site, designOverride }) {
+export default function PublicSite({ site, designOverride, page = false }) {
+  const edit = useEdit()
   const { businessName: name, city, content = {}, photos = [] } = site
   const copy = content.copy || {}
   const facts = content.facts || {}
@@ -295,6 +331,13 @@ export default function PublicSite({ site, designOverride }) {
   const design = useMemo(() => safeDesign(raw, photos), [raw, photos])
 
   useEffect(() => { loadFonts([design.display, design.body]) }, [design.display, design.body])
+  // Overscroll and the space under a short page match the site, not the defaults.
+  useEffect(() => {
+    if (!page) return undefined
+    const root = document.documentElement
+    root.style.setProperty('--s-paper', design.palette.paper)
+    return () => root.style.removeProperty('--s-paper')
+  }, [page, design.palette.paper])
 
   const byId = Object.fromEntries(photos.map((p) => [p.id, p]))
   const cover = design.coverPhotoId != null && design.heroStyle !== 'center' ? byId[design.coverPhotoId] : null
@@ -340,14 +383,23 @@ export default function PublicSite({ site, designOverride }) {
     contact: <Contact key="contact" heading={copy.contactHeading} facts={facts} name={name} city={city} />,
   }
 
+  const hero = (
+    <Hero key="hero" style={design.heroStyle} copy={copy} name={name} city={city} facts={facts} cover={cover}
+      action={action} secondary={secondary} />
+  )
+  if (edit) {
+    // The owner sees every section the page can have, even the ones that are hidden for want of content.
+    present.about = true
+    present.contact = true
+  }
+
   return (
     <div className="ps" data-look={design.look} data-hero={design.heroStyle} style={style} id="top">
       <a className="ps-skip" href="#ps-main">Skip to content</a>
       <Nav name={name} action={action} links={navKeys.map((k) => ({ href: `#${k}`, label: labels[k] }))} />
       <main id="ps-main">
-        <Hero style={design.heroStyle} copy={copy} name={name} city={city} facts={facts} cover={cover}
-          action={action} secondary={secondary} />
-        {design.sectionOrder.map((k) => (present[k] ? sections[k] : null))}
+        {edit ? edit.frame('hero', hero) : hero}
+        {design.sectionOrder.map((k) => (edit ? edit.frame(k, present[k] ? sections[k] : null) : present[k] ? sections[k] : null))}
       </main>
       <footer className="ps-footer">
         <div className="ps-wrap ps-footer-row">

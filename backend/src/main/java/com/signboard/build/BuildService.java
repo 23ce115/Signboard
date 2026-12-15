@@ -143,6 +143,12 @@ public class BuildService {
         gemini.checkConfigured();
         String current = content.get("design") instanceof Map<?, ?> d ? (String) d.get("look") : null;
         Map<String, Object> design = designs.pick(siteId, current, true);
+        // A section order the owner set in the editor survives a new look.
+        if (content.get("design") instanceof Map<?, ?> old && "owner".equals(old.get("sectionOrderBy"))
+                && old.get("sectionOrder") instanceof List<?> order) {
+            design.put("sectionOrder", order);
+            design.put("sectionOrderBy", "owner");
+        }
         store.update(siteId, c -> c.put("design", design));
         return siteService.get(siteId);
     }
